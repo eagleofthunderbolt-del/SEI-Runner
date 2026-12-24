@@ -206,7 +206,7 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
         return "Message sent", {"message_id": sent.get("id"), "channel_id": sent.get("channel_id")}
 
     raise SafeError(
-        "Unknown command. Supported: /sei-discord channels; /sei-discord assignments; "
+        "Unknown command. Supported: /sei-discord channels; /sei-discord assignments; /sei-discord create-assignment FORUM_ID; "
         "/sei-discord read CHANNEL_ID [LIMIT]; /sei-discord send CHANNEL_ID followed by message text."
     )
 
