@@ -101,7 +101,7 @@ def list_comments(token: str) -> list[dict[str, Any]]:
     all_comments: list[dict[str, Any]] = []
     for page in range(1, 6):
         rows = github(token, "GET",
-            f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments?per_page=100&page={page}")
+            f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments?sort=created&direction=desc&per_page=100&page={page}")
         if not isinstance(rows, list):
             raise SafeError("Private inbox returned an unexpected response.")
         all_comments.extend(rows)
