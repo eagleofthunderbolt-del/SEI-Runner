@@ -20,7 +20,7 @@ jobs:
       - name: Check out worker
         uses: actions/checkout@v4
         with:
-          ref: feat/github-actions-discord-worker
+          ref: c8be9a62cde7beef064b3a7af32acdbf014ce5c7
           persist-credentials: false
 
       - name: Run private inbox worker
