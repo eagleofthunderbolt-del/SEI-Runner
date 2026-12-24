@@ -1,0 +1,33 @@
+name: Discord Actions worker tests
+
+on:
+  pull_request:
+    paths:
+      - "integrations/discord-mcp-actions/**"
+      - ".github/workflows/test-discord-actions-worker.yml"
+  push:
+    branches:
+      - feat/github-actions-discord-worker
+    paths:
+      - "integrations/discord-mcp-actions/**"
+      - ".github/workflows/test-discord-actions-worker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check Python syntax
+        run: python -m compileall -q integrations/discord-mcp-actions
+      - name: Run unit tests
+        working-directory: integrations/discord-mcp-actions
+        run: python -m unittest -v

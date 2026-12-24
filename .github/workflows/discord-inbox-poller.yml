@@ -1,0 +1,37 @@
+name: SEI Discord inbox worker
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sei-discord-private-inbox
+  cancel-in-progress: false
+
+jobs:
+  process-private-inbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out worker
+        uses: actions/checkout@v4
+        with:
+          ref: e31b32a6f48cd8d47d351944ab398a32b69a1124
+          persist-credentials: false
+
+      - name: Run private inbox worker
+        working-directory: integrations/discord-mcp-actions
+        env:
+          SEI_INBOX_TOKEN: ${{ secrets.SEI_INBOX_TOKEN }}
+          SEI_DISCORD_GUILD_ID: ${{ secrets.SEI_DISCORD_GUILD_ID }}
+          SEI_ALLOWED_CHANNEL_IDS: ${{ secrets.SEI_ALLOWED_CHANNEL_IDS }}
+          SEI_ASSIGNMENTS_FORUM_IDS: ${{ secrets.SEI_ASSIGNMENTS_FORUM_IDS }}
+          ORVILLE_DISCORD_BOT_TOKEN: ${{ secrets.ORVILLE_DISCORD_BOT_TOKEN }}
+          WILBUR_DISCORD_BOT_TOKEN: ${{ secrets.WILBUR_DISCORD_BOT_TOKEN }}
+          SEI_ORVILLE_GITHUB_LOGIN: ${{ vars.SEI_ORVILLE_GITHUB_LOGIN }}
+          SEI_WILBUR_GITHUB_LOGIN: ${{ vars.SEI_WILBUR_GITHUB_LOGIN }}
+        run: python3 discord_worker.py
