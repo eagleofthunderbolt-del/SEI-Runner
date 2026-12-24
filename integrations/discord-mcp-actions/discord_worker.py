@@ -229,7 +229,7 @@ def main() -> int:
             and (c.get("body") or "").lstrip().startswith("/sei-discord ")
         ]
         pending.sort(key=lambda c: c.get("id", 0))
-        for comment in pending[:5]:
+        for comment in pending[:20]:
             comment_id = int(comment["id"])
             login = comment.get("user", {}).get("login", "").casefold()
             agent, bot_token = cfg["actors"][login]
@@ -249,7 +249,7 @@ def main() -> int:
                 f"<!-- sei-worker:{comment_id}:done -->\n{reply}",
             )
         # Intentionally do not print issue bodies, Discord content, or API responses.
-        print(f"SEI worker completed; handled {min(len(pending), 5)} authorized request(s).")
+        print(f"SEI worker completed; handled {min(len(pending), 20)} authorized request(s).")
         return 0
     except SafeError:
         print("SEI worker stopped: configuration or service error. Details withheld from public logs.")
