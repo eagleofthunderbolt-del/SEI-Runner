@@ -171,7 +171,7 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
         if forum.get("guild_id") != cfg["guild"] or forum.get("type") != 15:
             raise SafeError("That target is not an approved SEI forum channel.")
         title = lines[1].strip() if len(lines) > 1 else ""
-        description = "\\n".join(lines[2:]).strip()
+        description = "\n".join(lines[2:]).strip()
         if not title or len(title) > 100 or not description or len(description) > 2000:
             raise SafeError("Provide a title (up to 100 characters) and description (up to 2,000 characters) on the following lines.")
         created = discord(token, "POST", f"/channels/{forum_id}/threads", {
