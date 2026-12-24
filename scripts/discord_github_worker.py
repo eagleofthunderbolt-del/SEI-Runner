@@ -12,7 +12,6 @@ import os
 import re
 import sys
 import urllib.error
-import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
@@ -245,7 +244,7 @@ def render_result(agent: str, command: Command, discord: Discord) -> str:
 
 
 def post_private_result(repo: str, issue_number: int, body: str, token: str) -> None:
-    payload = json.dumps({"body": body}).encode("utf-8")
+    # Discord text is untrusted; neutralize GitHub @mentions in the private result.\n    body = body.replace("@", "@\\u200b")\n    payload = json.dumps({"body": body}).encode("utf-8")
     request = urllib.request.Request(
         f"{GITHUB_API}/repos/{repo}/issues/{issue_number}/comments",
         data=payload,
