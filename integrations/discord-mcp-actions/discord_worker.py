@@ -1,0 +1,241 @@
+"""Scheduled, at-most-once Discord command worker for the private SEI inbox.
+
+Only fixed commands from two configured GitHub actors are accepted.
+All Discord and inbox content stays in the private SEI repository.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any
+
+GITHUB_API = "https://api.github.com"
+DISCORD_API = "https://discord.com/api/v10"
+INBOX_REPO = "eagleofthunderbolt-del/SEI"
+INBOX_ISSUE = 15
+MAX_RESULT = 5500
+USER_AGENT = "SEI-Discord-Worker/0.1"
+
+
+class SafeError(Exception):
+    pass
+
+
+def request_json(url: str, *, token: str, auth_prefix: str,
+                 method: str = "GET", payload: dict[str, Any] | None = None,
+                 github: bool = False) -> Any:
+    body = None if payload is None else json.dumps(payload).encode("utf-8")
+    headers = {
+        "Authorization": f"{auth_prefix} {token}",
+        "User-Agent": USER_AGENT,
+        "Accept": "application/vnd.github+json" if github else "application/json",
+    }
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=body, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            raw = response.read()
+            return json.loads(raw.decode("utf-8")) if raw else None
+    except urllib.error.HTTPError as exc:
+        if github:
+            raise SafeError(f"Private SEI inbox request failed (HTTP {exc.code}).") from None
+        messages = {
+            401: "Discord rejected the selected bot token.",
+            403: "Discord denied the operation; check bot permissions.",
+            404: "The requested Discord resource was not found.",
+            429: "Discord rate limit reached; the request can be retried later.",
+        }
+        raise SafeError(messages.get(exc.code, f"Discord request failed (HTTP {exc.code}).")) from None
+    except (urllib.error.URLError, TimeoutError):
+        raise SafeError("A required service could not be reached.") from None
+
+
+def github(token: str, method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
+    return request_json(
+        f"{GITHUB_API}{path}", token=token, auth_prefix="Bearer",
+        method=method, payload=payload, github=True,
+    )
+
+
+def discord(token: str, method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
+    return request_json(
+        f"{DISCORD_API}{path}", token=token, auth_prefix="Bot",
+        method=method, payload=payload,
+    )
+
+
+def load_config() -> dict[str, Any]:
+    inbox_token = os.environ.get("SEI_INBOX_TOKEN", "").strip()
+    guild = os.environ.get("SEI_DISCORD_GUILD_ID", "").strip()
+    channels = {x.strip() for x in os.environ.get("SEI_ALLOWED_CHANNEL_IDS", "").split(",") if x.strip()}
+    forums = {x.strip() for x in os.environ.get("SEI_ASSIGNMENTS_FORUM_IDS", "").split(",") if x.strip()}
+    actors = {
+        os.environ.get("SEI_ORVILLE_GITHUB_LOGIN", "").strip().casefold(): (
+            "Orville", os.environ.get("ORVILLE_DISCORD_BOT_TOKEN", "").strip()
+        ),
+        os.environ.get("SEI_WILBUR_GITHUB_LOGIN", "").strip().casefold(): (
+            "Wilbur", os.environ.get("WILBUR_DISCORD_BOT_TOKEN", "").strip()
+        ),
+    }
+    if not inbox_token or not guild or not guild.isdigit() or not channels or not forums:
+        raise SafeError("Worker configuration is incomplete: inbox token, guild, channel and forum allowlists are required.")
+    if "" in actors or len(actors) != 2 or len(set(actors)) != 2:
+        raise SafeError("Two distinct GitHub actor logins must be configured.")
+    if any(not login for login in actors):
+        raise SafeError("Two distinct GitHub actor logins must be configured.")
+    if any(not token for _, token in actors.values()):
+        raise SafeError("Both Discord bot tokens must be configured.")
+    if any(not item.isdigit() for item in channels | forums):
+        raise SafeError("Discord allowlists contain an invalid ID.")
+    return {"inbox_token": inbox_token, "guild": guild, "channels": channels,
+            "forums": forums, "actors": actors}
+
+
+def list_comments(token: str) -> list[dict[str, Any]]:
+    all_comments: list[dict[str, Any]] = []
+    for page in range(1, 6):
+        rows = github(token, "GET",
+            f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments?per_page=100&page={page}")
+        if not isinstance(rows, list):
+            raise SafeError("Private inbox returned an unexpected response.")
+        all_comments.extend(rows)
+        if len(rows) < 100:
+            break
+    return all_comments
+
+
+def post_private_comment(token: str, body: str) -> None:
+    github(token, "POST", f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments", {"body": body})
+
+
+def neutralize_mentions(text: str) -> str:
+    return text.replace("@", "@\u200b").replace("​", "​")
+
+
+def render_result(value: Any) -> str:
+    rendered = json.dumps(value, ensure_ascii=False, indent=2, default=str)
+    # Keep untrusted Discord text inside a harmless JSON code block.
+    rendered = rendered.replace("`", "\\u0060").replace("<", "\\u003c").replace(">", "\\u003e")
+    rendered = neutralize_mentions(rendered)
+    return rendered[:MAX_RESULT]
+
+
+def discord_target(token: str, channel_id: str, cfg: dict[str, Any]) -> dict[str, Any]:
+    if not channel_id.isdigit():
+        raise SafeError("Channel IDs must contain digits only.")
+    channel = discord(token, "GET", f"/channels/{channel_id}")
+    if channel.get("guild_id") != cfg["guild"]:
+        raise SafeError("That target is not in the configured SEI server.")
+    if channel_id not in cfg["channels"] and channel.get("parent_id") not in cfg["forums"]:
+        raise SafeError("That target is outside the configured SEI channel/forum allowlist.")
+    return channel
+
+
+def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
+    lines = body.strip().splitlines()
+    if not lines:
+        raise SafeError("Empty command.")
+    command = lines[0].strip()
+
+    if command == "/sei-discord channels":
+        rows = discord(token, "GET", f"/guilds/{cfg['guild']}/channels")
+        result = [
+            {"id": c.get("id"), "name": c.get("name"), "type": c.get("type")}
+            for c in rows if c.get("id") in cfg["channels"] | cfg["forums"]
+        ]
+        return "Configured channels", result
+
+    if command == "/sei-discord assignments":
+        data = discord(token, "GET", f"/guilds/{cfg['guild']}/threads/active")
+        rows = data.get("threads", []) if isinstance(data, dict) else []
+        result = [
+            {"id": t.get("id"), "name": t.get("name"),
+             "parent_id": t.get("parent_id"),
+             "archived": (t.get("thread_metadata") or {}).get("archived", False)}
+            for t in rows if t.get("parent_id") in cfg["forums"]
+        ]
+        return "Active assignment threads", result[:50]
+
+    match = re.fullmatch(r"/sei-discord read ([0-9]+)(?: ([0-9]{1,2}))?", command)
+    if match:
+        channel_id = match.group(1)
+        limit = min(max(int(match.group(2) or "30"), 1), 50)
+        discord_target(token, channel_id, cfg)
+        rows = discord(token, "GET", f"/channels/{channel_id}/messages?limit={limit}")
+        result = [
+            {"id": m.get("id"), "author": (m.get("author") or {}).get("username", "unknown"),
+             "content": m.get("content", ""), "timestamp": m.get("timestamp")}
+            for m in reversed(rows)
+        ]
+        return f"Recent messages from {channel_id}", result
+
+    match = re.fullmatch(r"/sei-discord send ([0-9]+)", command)
+    if match:
+        channel_id = match.group(1)
+        message = "\n".join(lines[1:]).strip()
+        if not message or len(message) > 2000:
+            raise SafeError("Message must contain 1–2,000 characters below the send command.")
+        discord_target(token, channel_id, cfg)
+        sent = discord(token, "POST", f"/channels/{channel_id}/messages",
+                       {"content": message, "allowed_mentions": {"parse": []}})
+        return "Message sent", {"message_id": sent.get("id"), "channel_id": sent.get("channel_id")}
+
+    raise SafeError(
+        "Unknown command. Supported: /sei-discord channels; /sei-discord assignments; "
+        "/sei-discord read CHANNEL_ID [LIMIT]; /sei-discord send CHANNEL_ID followed by message text."
+    )
+
+
+def main() -> int:
+    try:
+        cfg = load_config()
+        comments = list_comments(cfg["inbox_token"])
+        processed: set[int] = set()
+        for comment in comments:
+            text = comment.get("body") or ""
+            match = re.search(r"<!-- sei-worker:(\d+):(processing|done) -->", text)
+            if match:
+                processed.add(int(match.group(1)))
+        pending = [
+            c for c in comments
+            if c.get("user", {}).get("type") != "Bot"
+            and c.get("user", {}).get("login", "").casefold() in cfg["actors"]
+            and c.get("id") not in processed
+            and (c.get("body") or "").lstrip().startswith("/sei-discord ")
+        ]
+        pending.sort(key=lambda c: c.get("id", 0))
+        for comment in pending[:5]:
+            comment_id = int(comment["id"])
+            login = comment.get("user", {}).get("login", "").casefold()
+            agent, bot_token = cfg["actors"][login]
+            # Claim before the Discord side effect. This gives at-most-once delivery:
+            # a crashed job won't accidentally send the same message twice.
+            post_private_comment(
+                cfg["inbox_token"],
+                f"<!-- sei-worker:{comment_id}:processing -->\n**SEI worker:** Request accepted for {agent}.",
+            )
+            try:
+                title, result = run_command(comment.get("body", ""), bot_token, cfg)
+                reply = f"**SEI Discord · {agent} · {title}**\n\n```json\n{render_result(result)}\n```"
+            except SafeError as exc:
+                reply = f"**SEI Discord · {agent} · Error**\n\n{render_result({'error': str(exc)})}"
+            post_private_comment(
+                cfg["inbox_token"],
+                f"<!-- sei-worker:{comment_id}:done -->\n{reply}",
+            )
+        # Intentionally do not print issue bodies, Discord content, or API responses.
+        print(f"SEI worker completed; handled {min(len(pending), 5)} authorized request(s).")
+        return 0
+    except SafeError:
+        print("SEI worker stopped: configuration or service error. Details withheld from public logs.")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
