@@ -19,6 +19,9 @@ Comment on [private SEI issue #15](https://github.com/eagleofthunderbolt-del/SEI
 ```text
 /sei-discord channels
 /sei-discord assignments
+/sei-discord create-assignment FORUM_ID
+Assignment title
+Assignment description on following lines
 /sei-discord read CHANNEL_ID [LIMIT]
 /sei-discord send CHANNEL_ID
 Your message on the following lines.
