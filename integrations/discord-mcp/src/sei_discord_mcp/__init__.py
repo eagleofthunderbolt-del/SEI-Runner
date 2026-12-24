@@ -1,0 +1,1 @@
+"""SEI Discord MCP server."""
