@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import os
 import urllib.error
-import urllib.parse
 import urllib.request
 from typing import Any
 
@@ -45,7 +44,7 @@ def _discord(method: str, path: str, payload: dict[str, Any] | None = None) -> A
         headers={
             "Authorization": f"Bot {token}",
             "Content-Type": "application/json",
-            "User-Agent": "SEI-Discord-MCP/0.1",
+            "User-Agent": "SEI-Discord-MCP/0.2",
         },
     )
     try:
@@ -53,7 +52,7 @@ def _discord(method: str, path: str, payload: dict[str, Any] | None = None) -> A
             raw = response.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as exc:
-        # Do not expose response bodies, which may contain private Discord data.
+        # Never expose Discord response bodies: they can contain private data.
         raise RuntimeError(f"Discord API request failed (HTTP {exc.code}).") from None
     except urllib.error.URLError:
         raise RuntimeError("Could not reach the Discord API.") from None
@@ -78,6 +77,29 @@ def _allowed_channel(channel_id: str, channels: list[dict[str, Any]] | None = No
     return match
 
 
+def _allowed_forum(forum_id: str) -> None:
+    _, _, _, forums = _config()
+    if forum_id not in forums:
+        raise ValueError("That forum is not on the configured assignments allowlist.")
+    channel = _allowed_channel(forum_id)
+    if channel.get("type") != 15:  # Discord ChannelType.GuildForum
+        raise ValueError("Configured assignment channel is not a forum.")
+
+
+def _message_rows(rows: Any) -> list[dict[str, str]]:
+    if not isinstance(rows, list):
+        raise RuntimeError("Discord returned an unexpected message response.")
+    return [
+        {
+            "id": str(m.get("id", "")),
+            "author": m.get("author", {}).get("username", "unknown"),
+            "content": m.get("content", ""),
+            "timestamp": m.get("timestamp", ""),
+        }
+        for m in reversed(rows)
+    ]
+
+
 @mcp.tool()
 def list_channels() -> list[dict[str, str]]:
     """List only allowlisted text, announcement, and forum channels in SEI."""
@@ -96,50 +118,76 @@ def read_recent_messages(channel_id: str, limit: int = 20) -> list[dict[str, str
     _allowed_channel(channel_id)
     if not 1 <= limit <= 50:
         raise ValueError("limit must be between 1 and 50.")
-    rows = _discord(
-        "GET",
-        f"/channels/{channel_id}/messages?limit={limit}",
-    )
-    if not isinstance(rows, list):
-        raise RuntimeError("Discord returned an unexpected message response.")
-    return [
-        {
-            "id": str(m.get("id", "")),
-            "author": m.get("author", {}).get("username", "unknown"),
-            "content": m.get("content", ""),
-            "timestamp": m.get("timestamp", ""),
-            "thread_id": str(m.get("thread", {}).get("id", "")) if m.get("thread") else "",
-        }
-        for m in reversed(rows)
-    ]
+    rows = _discord("GET", f"/channels/{channel_id}/messages?limit={limit}")
+    return _message_rows(rows)
 
 
 @mcp.tool()
 def list_assignment_threads(limit: int = 50) -> list[dict[str, str]]:
-    """List active threads belonging to the configured SEI assignment forums."""
-    _, guild_id, _, forums = _config()
+    """List active and archived posts from the configured SEI assignment forums."""
+    _, _, _, forums = _config()
     if not forums:
         raise RuntimeError("SEI_ASSIGNMENTS_FORUM_IDS is not configured.")
     if not 1 <= limit <= 100:
         raise ValueError("limit must be between 1 and 100.")
-    result = _discord("GET", f"/guilds/{guild_id}/threads/active")
-    threads = result.get("threads", []) if isinstance(result, dict) else []
-    selected = [t for t in threads if str(t.get("parent_id")) in forums]
-    return [
+
+    found: dict[str, dict[str, str]] = {}
+    for forum_id in sorted(forums):
+        _allowed_forum(forum_id)
+        active = _discord("GET", f"/channels/{forum_id}/threads/active")
+        active_threads = active.get("threads", []) if isinstance(active, dict) else []
+        archived = _discord("GET", f"/channels/{forum_id}/threads/archived/public?limit=100")
+        archived_threads = archived.get("threads", []) if isinstance(archived, dict) else []
+        for thread in active_threads + archived_threads:
+            thread_id = str(thread.get("id", ""))
+            found[thread_id] = {
+                "id": thread_id,
+                "name": thread.get("name", ""),
+                "parent_id": str(thread.get("parent_id", "")),
+                "archived": str(thread.get("thread_metadata", {}).get("archived", False)),
+            }
+    return list(found.values())[:limit]
+
+
+@mcp.tool()
+def read_assignment_thread(thread_id: str, limit: int = 50) -> list[dict[str, str]]:
+    """Read the opening post and replies in a configured SEI assignment thread."""
+    if not 1 <= limit <= 100:
+        raise ValueError("limit must be between 1 and 100.")
+    _, _, _, forums = _config()
+    thread = _discord("GET", f"/channels/{thread_id}")
+    if not isinstance(thread, dict) or str(thread.get("parent_id", "")) not in forums:
+        raise ValueError("That thread does not belong to a configured assignment forum.")
+    rows = _discord("GET", f"/channels/{thread_id}/messages?limit={limit}")
+    return _message_rows(rows)
+
+
+@mcp.tool()
+def create_assignment(forum_id: str, title: str, description: str) -> dict[str, str]:
+    """Create a post in an allowlisted SEI assignments forum."""
+    _allowed_forum(forum_id)
+    if not title or not title.strip() or len(title) > 100:
+        raise ValueError("title must contain 1 to 100 characters.")
+    if not description or not description.strip() or len(description) > 2000:
+        raise ValueError("description must contain 1 to 2,000 characters.")
+    result = _discord(
+        "POST",
+        f"/channels/{forum_id}/threads",
         {
-            "id": str(t.get("id", "")),
-            "name": t.get("name", ""),
-            "parent_id": str(t.get("parent_id", "")),
-            "archived": str(t.get("thread_metadata", {}).get("archived", False)),
-        }
-        for t in selected[:limit]
-    ]
+            "name": title.strip(),
+            "message": {"content": description, "allowed_mentions": {"parse": []}},
+            "auto_archive_duration": 10080,
+        },
+    )
+    return {"thread_id": str(result.get("id", "")), "status": "created"}
 
 
 @mcp.tool()
 def send_message(channel_id: str, message: str) -> dict[str, str]:
-    """Send a message to an allowlisted SEI channel. Mass mentions are disabled."""
-    _allowed_channel(channel_id)
+    """Send a message to an allowlisted text channel. Mass mentions are disabled."""
+    channel = _allowed_channel(channel_id)
+    if channel.get("type") == 15:
+        raise ValueError("Use create_assignment to post in a forum.")
     if not message or not message.strip():
         raise ValueError("message cannot be empty.")
     if len(message) > 2000:
