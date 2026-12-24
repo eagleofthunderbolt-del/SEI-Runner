@@ -162,6 +162,25 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
         ]
         return "Active assignment threads", result[:50]
 
+    match = re.fullmatch(r"/sei-discord create-assignment ([0-9]+)", command)
+    if match:
+        forum_id = match.group(1)
+        if forum_id not in cfg["forums"]:
+            raise SafeError("That forum is not on the configured assignments allowlist.")
+        forum = discord(token, "GET", f"/channels/{forum_id}")
+        if forum.get("guild_id") != cfg["guild"] or forum.get("type") != 15:
+            raise SafeError("That target is not an approved SEI forum channel.")
+        title = lines[1].strip() if len(lines) > 1 else ""
+        description = "\\n".join(lines[2:]).strip()
+        if not title or len(title) > 100 or not description or len(description) > 2000:
+            raise SafeError("Provide a title (up to 100 characters) and description (up to 2,000 characters) on the following lines.")
+        created = discord(token, "POST", f"/channels/{forum_id}/threads", {
+            "name": title,
+            "message": {"content": description, "allowed_mentions": {"parse": []}},
+            "auto_archive_duration": 10080,
+        })
+        return "Assignment created", {"thread_id": created.get("id"), "name": created.get("name")}
+
     match = re.fullmatch(r"/sei-discord read ([0-9]+)(?: ([0-9]{1,2}))?", command)
     if match:
         channel_id = match.group(1)
