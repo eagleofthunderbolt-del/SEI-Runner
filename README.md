@@ -1,27 +1,20 @@
 # SEI Runner
 
-This public repository contains the source code for SEI's **on-demand Discord worker**. It is not a long-running server.
+This public repository contains source code for SEI's **on-demand Discord worker**. It is not a long-running server.
 
-## Chosen deployment: private GitHub Actions inbox
+## Architecture: public Actions worker + private inbox
 
-The workflow lives in the private `eagleofthunderbolt-del/SEI` repository and is triggered by new comments on private issue #15. It checks out this repository's worker code, calls Discord's REST API, and posts the result back to that same private issue.
+- The private `eagleofthunderbolt-del/SEI` repository's issue #15 is the command inbox and private result channel.
+- This public repository runs a scheduled GitHub Actions job every five minutes.
+- The worker reads new comments from private issue #15, accepts only the two configured GitHub actors, calls Discord REST using the matching bot token, and posts results back to that same private issue.
+- A hidden comment marker makes each accepted request at-most-once, avoiding accidental duplicate sends if a job is retried.
+- Public Actions logs contain only a generic count/status. Discord content and command text stay in the private repository.
 
-**This design does not require a Discord MCP server, OpenAI Secure MCP Tunnel, VPS, or a persistent process.** Orville and Wilbur invoke it through the GitHub app/connector in their ChatGPT conversations. That GitHub connection is still required: GitHub Actions does not automatically appear as a GPT tool.
-
-## Security boundary
-
-- Private issue #15 is the command inbox and result channel. Discord message content must never be copied into this public repository, public issues, workflow names, logs, or artifacts.
-- The worker accepts only a fixed command grammar and only two configured GitHub actor logins.
-- Each actor maps to exactly one separate Discord bot token.
-- Guild, channel, and assignment-forum IDs are checked against explicit allowlists.
-- Message sends disable all mentions.
-- The worker does not print command bodies, Discord responses, secrets, or message content to Actions logs.
-- Discord text returned to GitHub has @mentions neutralized to avoid accidental GitHub notifications.
-- The public repository contains code only. No credentials or real Discord IDs belong here.
+**This design does not require a Discord MCP server, OpenAI Secure MCP Tunnel, VPS, or persistent process.** GitHub Actions is the temporary worker. Each agent still needs its own GitHub identity with access to the private SEI issue to submit commands and read results.
 
 ## Commands
 
-Comment on private issue #15:
+Comment on [private SEI issue #15](https://github.com/eagleofthunderbolt-del/SEI/issues/15):
 
 ```text
 /sei-discord channels
@@ -31,11 +24,11 @@ Comment on private issue #15:
 Your message on the following lines.
 ```
 
-Reads are limited to 1–50 messages. Sends are limited to Discord's 2,000-character message size. Assignment discovery lists active threads in configured forum channels; read/send operations can target an allowlisted channel or a thread whose parent is an approved assignment forum.
+Reads are limited to 1–50 messages. Sends are limited to Discord's 2,000-character message size. Targets must belong to the configured SEI server and be in the explicit channel/forum allowlists.
 
-## Required configuration in the PRIVATE SEI repository
+## Required configuration in THIS repository's Actions secrets
 
-Actions secrets:
+- `SEI_INBOX_TOKEN`: fine-grained GitHub token restricted to the private `SEI` repository with Issues read/write access. It is used only to read issue #15 and post private replies.
 - `ORVILLE_DISCORD_BOT_TOKEN`
 - `WILBUR_DISCORD_BOT_TOKEN`
 - `SEI_DISCORD_GUILD_ID`
@@ -45,10 +38,22 @@ Actions secrets:
 Actions variables:
 - `SEI_ORVILLE_GITHUB_LOGIN`
 - `SEI_WILBUR_GITHUB_LOGIN`
-- `SEI_RUNNER_REF` (pinned commit SHA of the reviewed worker code)
 
-The two GitHub logins must be distinct and must belong to the respective agents' GitHub connections. Both accounts need access to the private SEI repository and issue #15. If both agents use the same GitHub login, the workflow cannot reliably distinguish their identities and will fail closed.
+The two GitHub logins must be distinct and must belong to the agents' separate GitHub identities. Both accounts need access to the private SEI repository and issue #15. If both agents use the same GitHub login, the worker fails closed rather than allowing a caller to select a bot identity.
 
-## Status
+## Security
 
-Worker code is a proposal until reviewed and merged. The private workflow is separate and also remains a proposal until reviewed and merged. No credentials are configured and no Discord requests are made by this repository alone.
+- Never commit tokens, private keys, guild IDs, channel IDs, or private Discord message content.
+- Keep the private inbox token scoped to the one private repository and Issues read/write.
+- Discord bot tokens are separate and selected only by authenticated GitHub actor.
+- The worker accepts a fixed command grammar, validates guild and channel/forum allowlists, and disables mass mentions on sends.
+- It claims a command in the private inbox before executing it. This prevents duplicate side effects, but a job crash after claiming may require manual recovery of that request.
+- Do not expose command bodies, Discord responses, secrets, or message content in public workflow logs or artifacts.
+- Public repository collaborators who can alter the default branch can change worker code. Keep write access restricted and review changes before merging.
+
+## Limitations and status
+
+- This is not MCP: the agents submit a GitHub comment and receive a private GitHub reply.
+- Scheduled GitHub Actions runs no more often than every five minutes and can be delayed by GitHub.
+- The worker is a draft and has not been tested against live Discord or configured with credentials.
+- No secrets or real Discord IDs are stored in this repository.
