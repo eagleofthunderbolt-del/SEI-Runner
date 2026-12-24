@@ -70,7 +70,7 @@ class CommandTests(unittest.TestCase):
             {"id": "333", "name": "Task A"},
         ]
         title, result = worker.run_command(
-            "/sei-discord create-assignment 222\\nPrepare research\\nCompare sources",
+            "/sei-discord create-assignment 222\nPrepare research\nCompare sources",
             "token", self.cfg,
         )
         self.assertEqual(title, "Assignment created")
