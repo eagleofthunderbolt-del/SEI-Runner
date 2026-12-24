@@ -63,6 +63,21 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(api.call_args.args[1], "POST")
         self.assertEqual(api.call_args.args[3]["allowed_mentions"], {"parse": []})
 
+    @patch.object(worker, "discord")
+    def test_create_assignment_posts_without_mentions(self, api):
+        api.side_effect = [
+            {"id": "222", "guild_id": "123", "type": 15},
+            {"id": "333", "name": "Task A"},
+        ]
+        title, result = worker.run_command(
+            "/sei-discord create-assignment 222\\nPrepare research\\nCompare sources",
+            "token", self.cfg,
+        )
+        self.assertEqual(title, "Assignment created")
+        self.assertEqual(result["thread_id"], "333")
+        self.assertEqual(api.call_args.args[1], "POST")
+        self.assertEqual(api.call_args.args[3]["message"]["allowed_mentions"], {"parse": []})
+
     def test_unknown_command_rejected(self):
         with self.assertRaises(worker.SafeError):
             worker.run_command("/sei-discord delete 111", "token", self.cfg)
