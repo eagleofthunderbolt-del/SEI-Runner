@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sei-discord-mcp"
+version = "0.1.0"
+description = "Private, allowlisted Discord MCP tools for SEI agents"
+requires-python = ">=3.11"
+dependencies = ["mcp>=1.9,<2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+sei-discord-mcp = "sei_discord_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sei_discord_mcp"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
