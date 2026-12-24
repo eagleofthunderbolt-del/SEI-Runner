@@ -20,7 +20,7 @@ jobs:
       - name: Check out worker
         uses: actions/checkout@v4
         with:
-          ref: db4ad148c90b1c7056b2ebacba7f058605f5bc23
+          ref: e31b32a6f48cd8d47d351944ab398a32b69a1124
           persist-credentials: false
 
       - name: Run private inbox worker
