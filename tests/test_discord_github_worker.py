@@ -1,6 +1,6 @@
 import unittest
 
-from discord_github_worker import parse_command, resolve_agent
+from scripts.discord_github_worker import SafeError, parse_command, resolve_agent
 
 
 class CommandParsingTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class CommandParsingTests(unittest.TestCase):
         self.assertIsNone(parse_command("ordinary discussion"))
 
     def test_invalid_read_limit(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(SafeError):
             parse_command("/sei-discord read 12345678901234567 99")
 
     def test_unknown_command_rejected(self):
