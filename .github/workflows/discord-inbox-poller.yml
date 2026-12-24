@@ -1,6 +1,8 @@
 name: SEI Discord inbox worker
 
 on:
+  issue_comment:
+    types: [created]
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
@@ -14,6 +16,14 @@ concurrency:
 
 jobs:
   process-private-inbox:
+    if: >-
+      github.event_name != 'issue_comment' ||
+      (
+        github.event.issue.number == 4 &&
+        !github.event.issue.pull_request &&
+        github.event.comment.body == '/sei-wake' &&
+        contains(fromJSON('["eagleofthunderbolt-del","testfortester0-star"]'), github.event.comment.user.login)
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
