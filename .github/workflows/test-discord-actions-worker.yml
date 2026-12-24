@@ -7,10 +7,13 @@ on:
       - ".github/workflows/test-discord-actions-worker.yml"
   push:
     branches:
+      - main
       - feat/github-actions-discord-worker
     paths:
       - "integrations/discord-mcp-actions/**"
       - ".github/workflows/test-discord-actions-worker.yml"
+
+  workflow_dispatch:
 
 permissions:
   contents: read
