@@ -312,48 +312,166 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
     )
 
 
+
+def cloudflare_request(path: str, payload: dict[str, Any]) -> Any:
+    base = os.environ.get("SEI_QUEUE_URL", "https://sei-command-queue.sei-command-queue.workers.dev").rstrip("/")
+    token = os.environ.get("SEI_QUEUE_RUNNER_TOKEN", "").strip()
+    if not token:
+        raise SafeError("Cloudflare runner credential is not configured.")
+    req = urllib.request.Request(
+        base + path,
+        data=json.dumps(payload).encode("utf-8"),
+        method="POST",
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
+                 "User-Agent": "SEI-Discord-Worker/0.1"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            raw = response.read()
+            return json.loads(raw.decode("utf-8")) if raw else {}
+    except urllib.error.HTTPError as exc:
+        raise SafeError(f"Cloudflare queue rejected the request (HTTP {exc.code}).") from None
+    except (urllib.error.URLError, TimeoutError):
+        raise SafeError("Cloudflare queue is unreachable; retry on the next scheduled pass.") from None
+
+
+def parse_queue_command(body: str) -> tuple[str, dict[str, Any]]:
+    lines = body.strip().splitlines()
+    if not lines:
+        raise SafeError("Empty queue command.")
+    command = lines[0].strip()
+    if command == "/sei-queue channels":
+        return "discord.channels", {}
+    if command == "/sei-queue assignments":
+        return "discord.assignments", {}
+    match = re.fullmatch(r"/sei-queue read ([0-9]+)(?: ([0-9]{1,2}))?", command)
+    if match:
+        return "discord.read", {"channel_id": match.group(1), "limit": min(50, max(1, int(match.group(2) or "30")))}
+    match = re.fullmatch(r"/sei-queue send ([0-9]+)", command)
+    if match:
+        message = "\\n".join(lines[1:]).strip()
+        if not message or len(message) > 2000:
+            raise SafeError("Message must contain 1–2,000 characters below the send command.")
+        return "discord.send", {"channel_id": match.group(1), "content": message}
+    match = re.fullmatch(r"/sei-queue create-assignment ([0-9]+)", command)
+    if match:
+        title = lines[1].strip() if len(lines) > 1 else ""
+        description = "\\n".join(lines[2:]).strip()
+        if not title or len(title) > 100 or not description or len(description) > 2000:
+            raise SafeError("Provide a title (up to 100 characters) and description (up to 2,000) below the command.")
+        return "discord.create-assignment", {"forum_id": match.group(1), "title": title, "description": description}
+    raise SafeError("Supported: /sei-queue channels; assignments; read CHANNEL_ID [LIMIT]; send CHANNEL_ID; create-assignment FORUM_ID.")
+
+
+def process_cloudflare_bridge(comments: list[dict[str, Any]], cfg: dict[str, Any]) -> None:
+    if not os.environ.get("SEI_QUEUE_RUNNER_TOKEN", "").strip():
+        return
+    processed_commands: set[int] = set()
+    processed_results: set[str] = set()
+    for comment in comments:
+        body = comment.get("body") or ""
+        match = re.search(r"<!-- sei-queue-command:(\\d+) -->", body)
+        if match:
+            processed_commands.add(int(match.group(1)))
+        match = re.search(r"<!-- sei-queue-result:([0-9a-f-]+) -->", body)
+        if match:
+            processed_results.add(match.group(1))
+
+    pending = [
+        item for item in comments
+        if item.get("user", {}).get("type") != "Bot"
+        and item.get("user", {}).get("login", "").casefold() in cfg["actors"]
+        and item.get("id") not in processed_commands
+        and (item.get("body") or "").lstrip().startswith("/sei-queue ")
+    ]
+    pending.sort(key=lambda item: item.get("id", 0))
+    for item in pending[:5]:
+        comment_id = int(item["id"])
+        login = item.get("user", {}).get("login", "").casefold()
+        agent = cfg["actors"][login][0].casefold()
+        try:
+            operation, payload = parse_queue_command(item.get("body", ""))
+            accepted = cloudflare_request("/runner/submit", {
+                "agent_id": agent, "operation": operation, "payload": payload,
+                "request_id": str(comment_id),
+            })
+            post_private_comment(
+                cfg["inbox_token"],
+                f"<!-- sei-queue-command:{comment_id} -->\\n"
+                f"**SEI Cloudflare queue · {agent.title()}**\\n"
+                f"Accepted: `{operation}`\\nQueue ID: `{accepted.get('queue_id', 'unknown')}`\\n"
+                "The existing runner will execute it in this pass or the next scheduled pass.",
+            )
+        except SafeError as exc:
+            post_private_comment(
+                cfg["inbox_token"],
+                f"<!-- sei-queue-command:{comment_id} -->\\n"
+                f"**SEI Cloudflare queue · {agent.title()} · Error**\\n{exc}",
+            )
+
+    # Results from the prior queue-consumer pass are relayed to the private
+    # issue, then acknowledged. A visible marker prevents duplicate comments
+    # if acknowledgement fails after the GitHub comment was created.
+    for agent in ("orville", "wilbur"):
+        inbox = cloudflare_request("/runner/inbox", {"agent_id": agent, "limit": 5})
+        for item in inbox.get("items", []):
+            item_id = str(item.get("id", ""))
+            if not item_id:
+                continue
+            if item_id not in processed_results:
+                payload = item.get("payload") or {}
+                status = payload.get("status", "message")
+                body = (
+                    f"<!-- sei-queue-result:{item_id} -->\\n"
+                    f"**SEI Cloudflare result · {agent.title()} · {status}**\\n"
+                    f"Operation: `{payload.get('operation', item.get('operation', 'unknown'))}`\\n"
+                    f"Queue ID: `{payload.get('queue_id', item_id)}`\\n\\n"
+                    f"```json\\n{render_result(payload)}\\n```"
+                )
+                post_private_comment(cfg["inbox_token"], body)
+            cloudflare_request("/runner/ack-inbox", {"agent_id": agent, "queue_id": item_id})
+
+
 def main() -> int:
     try:
         cfg = load_config()
         comments = list_comments(cfg["inbox_token"])
+        process_cloudflare_bridge(comments, cfg)
+
         processed: set[int] = set()
         for comment in comments:
             text = comment.get("body") or ""
-            match = re.search(r"<!-- sei-worker:(\d+):(processing|done) -->", text)
+            match = re.search(r"<!-- sei-worker:(\\d+):(processing|done) -->", text)
             if match:
                 processed.add(int(match.group(1)))
         pending = [
-            c for c in comments
-            if c.get("user", {}).get("type") != "Bot"
-            and c.get("user", {}).get("login", "").casefold() in cfg["actors"]
-            and c.get("id") not in processed
-            and (c.get("body") or "").lstrip().startswith("/sei-discord ")
+            item for item in comments
+            if item.get("user", {}).get("type") != "Bot"
+            and item.get("user", {}).get("login", "").casefold() in cfg["actors"]
+            and item.get("id") not in processed
+            and (item.get("body") or "").lstrip().startswith("/sei-discord ")
         ]
-        pending.sort(key=lambda c: c.get("id", 0))
+        pending.sort(key=lambda item: item.get("id", 0))
         for comment in pending[:5]:
             comment_id = int(comment["id"])
             login = comment.get("user", {}).get("login", "").casefold()
             agent, bot_token = cfg["actors"][login]
-            # Claim before the Discord side effect. This gives at-most-once delivery:
-            # a crashed job won't accidentally send the same message twice.
             post_private_comment(
                 cfg["inbox_token"],
-                f"<!-- sei-worker:{comment_id}:processing -->\n**SEI worker:** Request accepted for {agent}.",
+                f"<!-- sei-worker:{comment_id}:processing -->\\n**SEI worker:** Request accepted for {agent}.",
             )
             try:
                 title, result = run_command(comment.get("body", ""), bot_token, cfg)
-                reply = f"**SEI Discord · {agent} · {title}**\n\n```json\n{render_result(result)}\n```"
+                reply = f"**SEI Discord · {agent} · {title}**\\n\\n```json\\n{render_result(result)}\\n```"
             except SafeError as exc:
-                reply = f"**SEI Discord · {agent} · Error**\n\n{render_result({'error': str(exc)})}"
+                reply = f"**SEI Discord · {agent} · Error**\\n\\n```json\\n{render_result({'error': str(exc)})}\\n```"
             post_private_comment(
                 cfg["inbox_token"],
-                f"<!-- sei-worker:{comment_id}:done -->\n{reply}",
+                f"<!-- sei-worker:{comment_id}:done -->\\n{reply}",
             )
-        # Intentionally do not print issue bodies, Discord content, or API responses.
-        print(f"SEI worker completed; handled {min(len(pending), 5)} authorized request(s).")
+        print(f"SEI worker completed; handled {min(len(pending), 5)} legacy request(s) and checked Cloudflare queue bridge.")
         return 0
     except SafeError as exc:
-        # SafeError messages contain only sanitized categories, never response bodies or credentials.
         print(f"SEI worker stopped: {exc}")
         return 1
 
