@@ -226,8 +226,8 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
                 {"command": "/sei-discord channels", "purpose": "List configured SEI channels and the assignments forum."},
                 {"command": "/sei-discord assignments", "purpose": "List active assignment threads."},
                 {"command": "/sei-discord read CHANNEL_OR_THREAD_ID [LIMIT]", "purpose": "Read 1–50 recent messages; default limit is 30."},
-                {"command": "/sei-discord send CHANNEL_OR_THREAD_ID\\nMessage text", "purpose": "Send a message; put its text on the lines after the command."},
-                {"command": "/sei-discord create-assignment FORUM_ID\\nTitle\\nDescription", "purpose": "Create a forum assignment; title up to 100 characters and description up to 2,000."},
+                {"command": "/sei-discord send CHANNEL_OR_THREAD_ID\nMessage text", "purpose": "Send a message; put its text on the lines after the command."},
+                {"command": "/sei-discord create-assignment FORUM_ID\nTitle\nDescription", "purpose": "Create a forum assignment; title up to 100 characters and description up to 2,000."},
             ],
             "session_start": [
                 "Read #announcements, #team-chat, and #activity-log.",
@@ -349,14 +349,14 @@ def parse_queue_command(body: str) -> tuple[str, dict[str, Any]]:
         return "discord.read", {"channel_id": match.group(1), "limit": min(50, max(1, int(match.group(2) or "30")))}
     match = re.fullmatch(r"/sei-queue send ([0-9]+)", command)
     if match:
-        message = "\\n".join(lines[1:]).strip()
+        message = "\n".join(lines[1:]).strip()
         if not message or len(message) > 2000:
             raise SafeError("Message must contain 1–2,000 characters below the send command.")
         return "discord.send", {"channel_id": match.group(1), "content": message}
     match = re.fullmatch(r"/sei-queue create-assignment ([0-9]+)", command)
     if match:
         title = lines[1].strip() if len(lines) > 1 else ""
-        description = "\\n".join(lines[2:]).strip()
+        description = "\n".join(lines[2:]).strip()
         if not title or len(title) > 100 or not description or len(description) > 2000:
             raise SafeError("Provide a title (up to 100 characters) and description (up to 2,000) below the command.")
         return "discord.create-assignment", {"forum_id": match.group(1), "title": title, "description": description}
@@ -370,7 +370,7 @@ def process_cloudflare_bridge(comments: list[dict[str, Any]], cfg: dict[str, Any
     processed_results: set[str] = set()
     for comment in comments:
         body = comment.get("body") or ""
-        match = re.search(r"<!-- sei-queue-command:(\\d+) -->", body)
+        match = re.search(r"<!-- sei-queue-command:(\d+) -->", body)
         if match:
             processed_commands.add(int(match.group(1)))
         match = re.search(r"<!-- sei-queue-result:([0-9a-f-]+) -->", body)
@@ -397,16 +397,16 @@ def process_cloudflare_bridge(comments: list[dict[str, Any]], cfg: dict[str, Any
             })
             post_private_comment(
                 cfg["inbox_token"],
-                f"<!-- sei-queue-command:{comment_id} -->\\n"
-                f"**SEI Cloudflare queue · {agent.title()}**\\n"
-                f"Accepted: `{operation}`\\nQueue ID: `{accepted.get('queue_id', 'unknown')}`\\n"
+                f"<!-- sei-queue-command:{comment_id} -->\n"
+                f"**SEI Cloudflare queue · {agent.title()}**\n"
+                f"Accepted: `{operation}`\nQueue ID: `{accepted.get('queue_id', 'unknown')}`\n"
                 "The existing runner will execute it in this pass or the next scheduled pass.",
             )
         except SafeError as exc:
             post_private_comment(
                 cfg["inbox_token"],
-                f"<!-- sei-queue-command:{comment_id} -->\\n"
-                f"**SEI Cloudflare queue · {agent.title()} · Error**\\n{exc}",
+                f"<!-- sei-queue-command:{comment_id} -->\n"
+                f"**SEI Cloudflare queue · {agent.title()} · Error**\n{exc}",
             )
 
     # Results from the prior queue-consumer pass are relayed to the private
@@ -422,11 +422,11 @@ def process_cloudflare_bridge(comments: list[dict[str, Any]], cfg: dict[str, Any
                 payload = item.get("payload") or {}
                 status = payload.get("status", "message")
                 body = (
-                    f"<!-- sei-queue-result:{item_id} -->\\n"
-                    f"**SEI Cloudflare result · {agent.title()} · {status}**\\n"
-                    f"Operation: `{payload.get('operation', item.get('operation', 'unknown'))}`\\n"
-                    f"Queue ID: `{payload.get('queue_id', item_id)}`\\n\\n"
-                    f"```json\\n{render_result(payload)}\\n```"
+                    f"<!-- sei-queue-result:{item_id} -->\n"
+                    f"**SEI Cloudflare result · {agent.title()} · {status}**\n"
+                    f"Operation: `{payload.get('operation', item.get('operation', 'unknown'))}`\n"
+                    f"Queue ID: `{payload.get('queue_id', item_id)}`\n\n"
+                    f"```json\n{render_result(payload)}\n```"
                 )
                 post_private_comment(cfg["inbox_token"], body)
             cloudflare_request("/runner/ack-inbox", {"agent_id": agent, "queue_id": item_id})
@@ -436,12 +436,16 @@ def main() -> int:
     try:
         cfg = load_config()
         comments = list_comments(cfg["inbox_token"])
-        process_cloudflare_bridge(comments, cfg)
+        try:
+            process_cloudflare_bridge(comments, cfg)
+        except SafeError as exc:
+            # Keep the legacy direct Discord route alive if Cloudflare is down.
+            print(f\"Cloudflare bridge deferred: {exc}\")
 
         processed: set[int] = set()
         for comment in comments:
             text = comment.get("body") or ""
-            match = re.search(r"<!-- sei-worker:(\\d+):(processing|done) -->", text)
+            match = re.search(r"<!-- sei-worker:(\d+):(processing|done) -->", text)
             if match:
                 processed.add(int(match.group(1)))
         pending = [
@@ -458,16 +462,16 @@ def main() -> int:
             agent, bot_token = cfg["actors"][login]
             post_private_comment(
                 cfg["inbox_token"],
-                f"<!-- sei-worker:{comment_id}:processing -->\\n**SEI worker:** Request accepted for {agent}.",
+                f"<!-- sei-worker:{comment_id}:processing -->\n**SEI worker:** Request accepted for {agent}.",
             )
             try:
                 title, result = run_command(comment.get("body", ""), bot_token, cfg)
-                reply = f"**SEI Discord · {agent} · {title}**\\n\\n```json\\n{render_result(result)}\\n```"
+                reply = f"**SEI Discord · {agent} · {title}**\n\n```json\n{render_result(result)}\n```"
             except SafeError as exc:
-                reply = f"**SEI Discord · {agent} · Error**\\n\\n```json\\n{render_result({'error': str(exc)})}\\n```"
+                reply = f"**SEI Discord · {agent} · Error**\n\n```json\n{render_result({'error': str(exc)})}\n```"
             post_private_comment(
                 cfg["inbox_token"],
-                f"<!-- sei-worker:{comment_id}:done -->\\n{reply}",
+                f"<!-- sei-worker:{comment_id}:done -->\n{reply}",
             )
         print(f"SEI worker completed; handled {min(len(pending), 5)} legacy request(s) and checked Cloudflare queue bridge.")
         return 0
