@@ -183,6 +183,33 @@ def post_private_comment(token: str, body: str) -> None:
     github(token, "POST", f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments", {"body": body})
 
 
+
+MAX_DISCORD_CHUNK = 1900
+MAX_SEND_INPUT = 10000
+
+
+def split_discord_message(message: str) -> list[str]:
+    """Split long text into ordered Discord-safe chunks without dropping content."""
+    remaining = message.strip()
+    chunks: list[str] = []
+    while remaining:
+        if len(remaining) <= MAX_DISCORD_CHUNK:
+            chunks.append(remaining)
+            break
+        window = remaining[:MAX_DISCORD_CHUNK + 1]
+        boundary = window.rfind("\\n")
+        if boundary < MAX_DISCORD_CHUNK // 2:
+            boundary = window.rfind(" ")
+        cut = boundary + 1 if boundary > 0 else MAX_DISCORD_CHUNK
+        chunk = remaining[:cut].rstrip()
+        if not chunk:
+            cut = MAX_DISCORD_CHUNK
+            chunk = remaining[:cut]
+        chunks.append(chunk)
+        remaining = remaining[cut:].lstrip()
+    return chunks
+
+
 def neutralize_mentions(text: str) -> str:
     return text.replace("@", "@\u200b").replace("​", "​")
 
@@ -299,12 +326,21 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
     if match:
         channel_id = match.group(1)
         message = "\n".join(lines[1:]).strip()
-        if not message or len(message) > 2000:
-            raise SafeError("Message must contain 1–2,000 characters below the send command.")
+        if not message or len(message) > MAX_SEND_INPUT:
+            raise SafeError(f"Message must contain 1–{MAX_SEND_INPUT} characters below the send command.")
         discord_target(token, channel_id, cfg)
-        sent = discord(token, "POST", f"/channels/{channel_id}/messages",
-                       {"content": message, "allowed_mentions": {"parse": []}})
-        return "Message sent", {"message_id": sent.get("id"), "channel_id": sent.get("channel_id")}
+        chunks = split_discord_message(message)
+        sent_ids: list[str] = []
+        for chunk in chunks:
+            try:
+                sent = discord(token, "POST", f"/channels/{channel_id}/messages",
+                               {"content": chunk, "allowed_mentions": {"parse": []}})
+                sent_ids.append(str(sent.get("id")))
+            except SafeError as exc:
+                if sent_ids:
+                    raise SafeError(f"Partial delivery: {len(sent_ids)} of {len(chunks)} parts sent; message IDs: {', '.join(sent_ids)}. Do not resend the whole message. Remaining parts were not sent.") from exc
+                raise
+        return "Message sent", {"message_ids": sent_ids, "parts": len(chunks), "channel_id": channel_id}
 
     raise SafeError(
         "Unknown command. Supported: /sei-discord channels; /sei-discord assignments; /sei-discord create-assignment FORUM_ID; "
@@ -350,8 +386,8 @@ def parse_queue_command(body: str) -> tuple[str, dict[str, Any]]:
     match = re.fullmatch(r"/sei-queue send ([0-9]+)", command)
     if match:
         message = "\n".join(lines[1:]).strip()
-        if not message or len(message) > 2000:
-            raise SafeError("Message must contain 1–2,000 characters below the send command.")
+        if not message or len(message) > MAX_SEND_INPUT:
+            raise SafeError(f"Message must contain 1–{MAX_SEND_INPUT} characters below the send command.")
         return "discord.send", {"channel_id": match.group(1), "content": message}
     match = re.fullmatch(r"/sei-queue create-assignment ([0-9]+)", command)
     if match:
