@@ -9,6 +9,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,26 +39,70 @@ def request_json(url: str, *, token: str, auth_prefix: str,
     }
     if body is not None:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, data=body, method=method, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=20) as response:
-            raw = response.read()
-            data = json.loads(raw.decode("utf-8")) if raw else None
-            if include_link_header:
-                return data, response.headers.get("Link", "")
-            return data
-    except urllib.error.HTTPError as exc:
-        if github:
-            raise SafeError(f"Private SEI inbox request failed (HTTP {exc.code}).") from None
-        messages = {
-            401: "Discord rejected the selected bot token.",
-            403: "Discord denied the operation; check bot permissions.",
-            404: "The requested Discord resource was not found.",
-            429: "Discord rate limit reached; the request can be retried later.",
-        }
-        raise SafeError(messages.get(exc.code, f"Discord request failed (HTTP {exc.code}).")) from None
-    except (urllib.error.URLError, TimeoutError):
-        raise SafeError("A required service could not be reached.") from None
+    # Retry only explicit rate-limit rejections. Never replay a POST after an
+    # ambiguous network/server failure: Discord may already have performed it.
+    for attempt in range(4):
+        req = urllib.request.Request(url, data=body, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as response:
+                raw = response.read()
+                data = json.loads(raw.decode("utf-8")) if raw else None
+                if include_link_header:
+                    return data, response.headers.get("Link", "")
+                return data
+        except urllib.error.HTTPError as exc:
+            raw_error = exc.read(4096).decode("utf-8", errors="replace")
+            try:
+                error_data = json.loads(raw_error) if raw_error else {}
+            except json.JSONDecodeError:
+                error_data = {}
+            message = str(error_data.get("message", "")).casefold() if isinstance(error_data, dict) else ""
+            retry_after = exc.headers.get("Retry-After")
+            delay = 0.0
+            rate_limited = exc.code == 429
+            if github and exc.code == 403 and (
+                "secondary rate limit" in message
+                or "abuse detection" in message
+                or exc.headers.get("X-RateLimit-Remaining") == "0"
+            ):
+                rate_limited = True
+            if rate_limited:
+                if retry_after:
+                    try:
+                        delay = float(retry_after)
+                    except ValueError:
+                        delay = 0.0
+                if not delay and github:
+                    reset = exc.headers.get("X-RateLimit-Reset")
+                    try:
+                        delay = max(0.0, float(reset) - time.time()) if reset else 0.0
+                    except ValueError:
+                        delay = 0.0
+                if not delay and not github and isinstance(error_data, dict):
+                    try:
+                        delay = float(error_data.get("retry_after", 0))
+                    except (TypeError, ValueError):
+                        delay = 0.0
+                if attempt < 3:
+                    time.sleep(min(max(delay, 2.0 * (attempt + 1)), 60.0))
+                    continue
+                service = "GitHub" if github else "Discord"
+                raise SafeError(f"{service} rate limit persisted after bounded retries; retry later.") from None
+            if github:
+                raise SafeError(
+                    "GitHub denied access to the private inbox (HTTP 403). Check the inbox token's repository and Issues permissions."
+                    if exc.code == 403 else
+                    f"Private SEI inbox request failed (HTTP {exc.code})."
+                ) from None
+            messages = {
+                401: "Discord rejected the selected bot token.",
+                403: "Discord denied the operation; check bot permissions.",
+                404: "The requested Discord resource was not found.",
+            }
+            raise SafeError(messages.get(exc.code, f"Discord request failed (HTTP {exc.code}).")) from None
+        except (urllib.error.URLError, TimeoutError):
+            raise SafeError("A required service could not be reached; no automatic replay was attempted.") from None
+    raise SafeError("Request retry budget exhausted.")
 
 
 def github(token: str, method: str, path: str, payload: dict[str, Any] | None = None,
@@ -283,7 +328,7 @@ def main() -> int:
             and (c.get("body") or "").lstrip().startswith("/sei-discord ")
         ]
         pending.sort(key=lambda c: c.get("id", 0))
-        for comment in pending[:20]:
+        for comment in pending[:5]:
             comment_id = int(comment["id"])
             login = comment.get("user", {}).get("login", "").casefold()
             agent, bot_token = cfg["actors"][login]
@@ -303,10 +348,11 @@ def main() -> int:
                 f"<!-- sei-worker:{comment_id}:done -->\n{reply}",
             )
         # Intentionally do not print issue bodies, Discord content, or API responses.
-        print(f"SEI worker completed; handled {min(len(pending), 20)} authorized request(s).")
+        print(f"SEI worker completed; handled {min(len(pending), 5)} authorized request(s).")
         return 0
-    except SafeError:
-        print("SEI worker stopped: configuration or service error. Details withheld from public logs.")
+    except SafeError as exc:
+        # SafeError messages contain only sanitized categories, never response bodies or credentials.
+        print(f"SEI worker stopped: {exc}")
         return 1
 
 
