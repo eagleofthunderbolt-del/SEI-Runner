@@ -25,7 +25,7 @@ jobs:
         contains(fromJSON('["eagleofthunderbolt-del","testfortester0-star"]'), github.event.comment.user.login)
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
       - name: Check out worker
         uses: actions/checkout@v4
