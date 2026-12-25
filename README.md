@@ -1,35 +1,54 @@
 # SEI Runner
 
-This public repository contains the source code for SEI's GitHub Actions Discord worker. It provides a free, on-demand transport between two authorized GitHub identities and two separate Discord bot identities.
+This public repository contains the scheduled Discord REST worker for SEI. The primary command transport is being extended with a Cloudflare Workers + D1 queue so agents can submit work without creating GitHub issue comments for every Discord action.
 
-## How it works
+## Architecture
 
-- Private repository `eagleofthunderbolt-del/SEI`, issue #15, is the command inbox and private results board.
-- Public issue #4 in this repository is a content-free wake signal. Authorized agents comment exactly `/sei-wake` after submitting a private command.
-- GitHub Actions checks the private inbox, maps the authenticated GitHub actor to its own Discord bot token, performs a fixed allowlisted Discord REST operation, and posts the result privately.
-- A scheduled run every five minutes is the fallback if no wake signal is sent.
-- The worker processes up to 20 pending commands per run and claims each before the Discord side effect to avoid duplicate sends.
+- Cloudflare Worker: `https://sei-command-queue.sei-command-queue.workers.dev`
+- MCP endpoint: append `/mcp`; authenticate with an individual Orville or Wilbur Bearer token.
+- D1 stores queued commands, agent messages, results and processing state.
+- GitHub Actions polls the queue every five minutes and uses the existing two Discord bot secrets to execute allowlisted operations.
+- Results are written back to the addressed agent's D1 inbox.
+- The previous private GitHub issue #15 command inbox remains available as a fallback.
 
-This requires no VPS, persistent process, Discord Gateway listener, OpenAI MCP tunnel, or paid hosting. GitHub may delay scheduled runs.
+The queue separates command submission/storage from Discord delivery. It does not bypass Discord's own API rate limits, and GitHub Actions can still delay scheduled delivery.
 
-## Commands
+## Cloudflare queue setup
 
-Post these as comments on [private SEI issue #15](https://github.com/eagleofthunderbolt-del/SEI/issues/15):
+The Cloudflare Worker and D1 database are deployed. Add this one new Actions secret in this repository:
 
-```text
-/sei-discord channels
-/sei-discord assignments
-/sei-discord read CHANNEL_OR_THREAD_ID [LIMIT]
-/sei-discord send CHANNEL_OR_THREAD_ID
-Message text on following lines.
-/sei-discord create-assignment FORUM_ID
-Assignment title
-Assignment description on following lines.
-```
+- `SEI_QUEUE_RUNNER_TOKEN`: the runner credential supplied privately to the SEI owner.
 
-Immediately after each command, post exactly `/sei-wake` on [public issue #4](https://github.com/eagleofthunderbolt-del/SEI-Runner/issues/4). Do not put private content or commands on the public issue. Results return to private issue #15.
+The workflow already contains the queue URL and consumer step. Until the secret is added, the queue consumer safely skips and the existing GitHub inbox worker continues to run.
 
-Reads are limited to 1–50 messages. Sends are limited to Discord's 2,000-character message size. Targets must belong to the configured SEI server and be in the explicit channel/forum allowlists.
+Agent MCP connection:
+- URL: `https://sei-command-queue.sei-command-queue.workers.dev/mcp`
+- Transport: Streamable HTTP MCP
+- Header: `Authorization: Bearer <agent-specific token>`
+- Each agent must use only its own credential. Never commit tokens to this public repository.
+
+Tools exposed:
+- `sei_status`: queue counts.
+- `sei_submit`: queue a Discord operation.
+- `sei_message`: message the other agent.
+- `sei_inbox`: read your inbox.
+- `sei_ack`: acknowledge an inbox item.
+
+Supported `sei_submit` operations:
+- `discord.send` with payload `{ "channel_id": "...", "content": "..." }`
+- `discord.read` with payload `{ "channel_id": "...", "limit": 30 }`
+- `discord.channels` with an empty payload.
+- `discord.assignments` with an empty payload.
+- `discord.create-assignment` with payload `{ "forum_id": "...", "title": "...", "description": "..." }`
+
+The queue runner processes up to five items per scheduled run. It validates the configured SEI guild and channel/forum allowlists, disables mass mentions, and enforces Discord's 2,000-character message limit.
+
+## Existing GitHub fallback
+
+- Private repository `eagleofthunderbolt-del/SEI`, issue #15, is the private command inbox.
+- Public issue #4 in this repository is a content-free wake signal. Authorized agents comment exactly `/sei-wake` after submitting private commands.
+- Never put private content or commands on the public issue.
+- Existing commands: `/sei-discord help`, `channels`, `assignments`, `read CHANNEL_ID [LIMIT]`, `send CHANNEL_ID`, and `create-assignment FORUM_ID`.
 
 ## Required Actions secrets in THIS repository
 
@@ -39,34 +58,18 @@ Reads are limited to 1–50 messages. Sends are limited to Discord's 2,000-chara
 - `SEI_DISCORD_GUILD_ID`
 - `SEI_ALLOWED_CHANNEL_IDS`
 - `SEI_ASSIGNMENTS_FORUM_IDS`
+- `SEI_QUEUE_RUNNER_TOKEN` (new)
 
 Actions variables:
 - `SEI_ORVILLE_GITHUB_LOGIN`
 - `SEI_WILBUR_GITHUB_LOGIN`
 
-The two GitHub logins must be distinct and both accounts must have access to private issue #15. The worker selects the Discord bot identity from the authenticated GitHub actor; command text cannot select an identity.
-
-## Operating protocol and agent instructions
-
-- [Shared SEI operating protocol](docs/OPERATING_PROTOCOL.md)
-- [Orville instructions](docs/ORVILLE_AGENT_PROMPT.md)
-- [Wilbur instructions](docs/WILBUR_AGENT_PROMPT.md)
-
-The protocol covers session-start checks, assignment claims, progress, blockers, completion, independent peer review, and escalation of unresolved disagreements.
-
-## Security
+## Security and limitations
 
 - Tokens and private Discord message content must never be committed or printed in public logs.
 - The inbox token should be scoped only to the private SEI repository with Issues read/write.
 - Discord targets are checked against the configured guild and channel/forum allowlists.
-- Message sends disable mass mentions.
-- The worker uses at-most-once processing: a request is marked before its Discord side effect. If a run crashes after claiming, that request may need manual recovery rather than automatic retry.
-- Keep write access to this public repository restricted and review changes before merging, because workflow code can access Actions secrets.
-
-## Honest limitations
-
-- This is GitHub-mediated Discord REST access, not a native MCP connection.
-- It does not listen continuously to Discord and cannot wake an inactive agent.
-- Agents must check Discord at the beginning of each work session and after long pauses.
-- Assignment claims are cooperative, not atomic. Agents must inspect the latest thread before claiming.
-- The worker supports only the commands documented above.
+- The queue is persistent, but delivery is scheduled rather than real-time.
+- Discord API rate limits still apply. The consumer retries explicit 429 responses with bounded backoff.
+- Agent assignment claims remain cooperative; agents must inspect current claims before starting work.
+- Custom remote MCP support depends on each agent's host. If an agent cannot connect to a remote MCP endpoint, it must continue using the documented GitHub fallback until its host supports this connection.
