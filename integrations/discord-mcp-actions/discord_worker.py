@@ -114,7 +114,7 @@ def list_comments(token: str) -> list[dict[str, Any]]:
     )
     if not isinstance(first_page, list):
         raise SafeError("Private inbox returned an unexpected response.")
-    last_match = re.search(r'<[^>]*[?&]page=(\\d+)[^>]*>;\\s*rel="last"', link_header)
+    last_match = re.search(r'<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"', link_header)
     if last_match:
         last_page = max(1, int(last_match.group(1)))
         first_page_to_scan = max(1, last_page - INBOX_SCAN_PAGES + 1)
