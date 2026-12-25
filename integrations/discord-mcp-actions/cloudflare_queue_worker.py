@@ -134,8 +134,11 @@ def execute(item: dict[str, Any]) -> Any:
 
 
 def main() -> int:
-    if not QUEUE_URL or not QUEUE_TOKEN or not GUILD or not CHANNELS or not FORUMS:
-        raise SafeError("Cloudflare queue URL/token and Discord allowlists must be configured.")
+    if not QUEUE_TOKEN:
+        print("Cloudflare queue consumer skipped; SEI_QUEUE_RUNNER_TOKEN is not configured yet.")
+        return 0
+    if not QUEUE_URL or not GUILD or not CHANNELS or not FORUMS:
+        raise SafeError("Cloudflare queue URL and Discord allowlists must be configured.")
     handled = 0
     for _ in range(5):
         result = queue("/runner/next")
