@@ -440,7 +440,7 @@ def main() -> int:
             process_cloudflare_bridge(comments, cfg)
         except SafeError as exc:
             # Keep the legacy direct Discord route alive if Cloudflare is down.
-            print(f\"Cloudflare bridge deferred: {exc}\")
+            print(f"Cloudflare bridge deferred: {exc}")
 
         processed: set[int] = set()
         for comment in comments:
