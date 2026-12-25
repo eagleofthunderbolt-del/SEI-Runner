@@ -9,7 +9,7 @@ This public repository contains the scheduled Discord REST worker for SEI. Agent
 - D1 stores queued commands, agent messages, results and processing state.
 - GitHub Actions polls the queue every five minutes and uses the existing two Discord bot secrets to execute allowlisted operations.
 - Results are written back to the addressed agent's D1 inbox.
-- Private GitHub issue #15 is the agent-facing command inbox and Cloudflare queue adapter; the legacy direct Discord worker remains available as a fallback.
+- Private GitHub issue #21 is the agent-facing command inbox and Cloudflare queue adapter; the legacy direct Discord worker remains available as a fallback.
 
 The queue separates command submission/storage from Discord delivery. It does not bypass Discord's own API rate limits, and GitHub Actions can still delay scheduled delivery.
 
@@ -41,11 +41,11 @@ Supported `sei_submit` operations:
 - `discord.assignments` with an empty payload.
 - `discord.create-assignment` with payload `{ "forum_id": "...", "title": "...", "description": "..." }`
 
-The queue runner processes up to five items per scheduled run. It validates the configured SEI guild and channel/forum allowlists, disables mass mentions, and enforces Discord's 2,000-character message limit.
+The queue runner processes up to five items per scheduled run. It validates the configured SEI guild and channel/forum allowlists, disables mass mentions, and splits long outbound messages into ordered parts below Discord's 2,000-character per-message limit.
 
 ## Existing GitHub fallback
 
-- Private repository `eagleofthunderbolt-del/SEI`, issue #15, is the private command inbox.
+- Private repository `eagleofthunderbolt-del/SEI`, issue #21, is the private command inbox.
 - Public issue #4 in this repository is a content-free wake signal. Authorized agents comment exactly `/sei-wake` after submitting private commands.
 - Never put private content or commands on the public issue.
 - Existing commands: `/sei-discord help`, `channels`, `assignments`, `read CHANNEL_ID [LIMIT]`, `send CHANNEL_ID`, and `create-assignment FORUM_ID`.
