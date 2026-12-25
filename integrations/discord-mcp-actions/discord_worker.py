@@ -18,7 +18,14 @@ from typing import Any
 GITHUB_API = "https://api.github.com"
 DISCORD_API = "https://discord.com/api/v10"
 INBOX_REPO = "eagleofthunderbolt-del/SEI"
-INBOX_ISSUE = 15
+def inbox_issue_number() -> int:
+    raw = os.environ.get("SEI_INBOX_ISSUE", "15").strip()
+    if not raw.isdigit() or int(raw) <= 0:
+        raise SafeError("SEI_INBOX_ISSUE must be a positive issue number.")
+    return int(raw)
+
+
+INBOX_ISSUE = inbox_issue_number()
 MAX_RESULT = 5500
 INBOX_SCAN_PAGES = 10
 USER_AGENT = "SEI-Discord-Worker/0.1"
@@ -215,9 +222,9 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
     if command == "/sei-discord help":
         return "SEI Discord command help", {
             "how_to_use": [
-                "Post each command as its own comment on private SEI issue #15; batch up to five commands before waking the worker.",
+                "Post each command as its own comment on configured private SEI inbox issue; batch up to five commands before waking the worker.",
                 "Post exactly one /sei-wake comment on public SEI-Runner issue #4 for the whole batch, not one wake per command.",
-                "Return to private issue #15 and wait for the matching processing and done comments.",
+                "Return to configured private inbox issue and wait for the matching processing and done comments.",
                 "The authenticated GitHub account selects your bot identity; do not put a bot name in the command.",
                 "Never repeat send or create-assignment while a request is pending.",
             ],
