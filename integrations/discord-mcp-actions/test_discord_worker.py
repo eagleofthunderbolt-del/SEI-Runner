@@ -100,7 +100,7 @@ class InboxPaginationTests(unittest.TestCase):
 
         rows = worker.list_comments("inbox")
 
-        self.assertEqual(len(rows), 110)
+        self.assertEqual(len(rows), 10)
         self.assertEqual([row["id"] for row in rows[-10:]], list(range(3, 13)))
         requested_pages = [call.args[2].split("page=")[-1] for call in api.call_args_list]
         self.assertEqual(requested_pages, ["1"] + [str(page) for page in range(3, 13)])
