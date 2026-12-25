@@ -19,6 +19,7 @@ DISCORD_API = "https://discord.com/api/v10"
 INBOX_REPO = "eagleofthunderbolt-del/SEI"
 INBOX_ISSUE = 15
 MAX_RESULT = 5500
+INBOX_SCAN_PAGES = 10
 USER_AGENT = "SEI-Discord-Worker/0.1"
 
 
@@ -28,7 +29,7 @@ class SafeError(Exception):
 
 def request_json(url: str, *, token: str, auth_prefix: str,
                  method: str = "GET", payload: dict[str, Any] | None = None,
-                 github: bool = False) -> Any:
+                 github: bool = False, include_link_header: bool = False) -> Any:
     body = None if payload is None else json.dumps(payload).encode("utf-8")
     headers = {
         "Authorization": f"{auth_prefix} {token}",
@@ -41,7 +42,10 @@ def request_json(url: str, *, token: str, auth_prefix: str,
     try:
         with urllib.request.urlopen(req, timeout=20) as response:
             raw = response.read()
-            return json.loads(raw.decode("utf-8")) if raw else None
+            data = json.loads(raw.decode("utf-8")) if raw else None
+            if include_link_header:
+                return data, response.headers.get("Link", "")
+            return data
     except urllib.error.HTTPError as exc:
         if github:
             raise SafeError(f"Private SEI inbox request failed (HTTP {exc.code}).") from None
@@ -56,10 +60,12 @@ def request_json(url: str, *, token: str, auth_prefix: str,
         raise SafeError("A required service could not be reached.") from None
 
 
-def github(token: str, method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
+def github(token: str, method: str, path: str, payload: dict[str, Any] | None = None,
+           include_link_header: bool = False) -> Any:
     return request_json(
         f"{GITHUB_API}{path}", token=token, auth_prefix="Bearer",
         method=method, payload=payload, github=True,
+        include_link_header=include_link_header,
     )
 
 
@@ -98,15 +104,33 @@ def load_config() -> dict[str, Any]:
 
 
 def list_comments(token: str) -> list[dict[str, Any]]:
+    # GitHub's issue-comments endpoint returns pages oldest-first; direction=desc
+    # is not honored consistently. Read the Link header and scan the newest pages
+    # so a busy inbox does not strand new commands beyond the first 500 comments.
+    first_page, link_header = github(
+        token, "GET",
+        f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments?per_page=100&page=1",
+        include_link_header=True,
+    )
+    if not isinstance(first_page, list):
+        raise SafeError("Private inbox returned an unexpected response.")
+    last_match = re.search(r'<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"', link_header)
+    if last_match:
+        last_page = max(1, int(last_match.group(1)))
+        first_page_to_scan = max(1, last_page - INBOX_SCAN_PAGES + 1)
+    else:
+        last_page = 1 if len(first_page) < 100 else INBOX_SCAN_PAGES
+        first_page_to_scan = 1
+
     all_comments: list[dict[str, Any]] = []
-    for page in range(1, 6):
-        rows = github(token, "GET",
-            f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments?sort=created&direction=desc&per_page=100&page={page}")
+    for page in range(first_page_to_scan, last_page + 1):
+        rows = first_page if page == 1 else github(
+            token, "GET",
+            f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments?per_page=100&page={page}",
+        )
         if not isinstance(rows, list):
             raise SafeError("Private inbox returned an unexpected response.")
         all_comments.extend(rows)
-        if len(rows) < 100:
-            break
     return all_comments
 
 

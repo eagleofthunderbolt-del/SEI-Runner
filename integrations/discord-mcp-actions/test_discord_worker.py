@@ -87,5 +87,32 @@ class CommandTests(unittest.TestCase):
         self.assertNotIn("@everyone", result)
 
 
+
+class InboxPaginationTests(unittest.TestCase):
+    @patch.object(worker, "github")
+    def test_scans_latest_pages_from_github_link_header(self, api):
+        first_page = [{"id": item} for item in range(100)]
+        link_header = (
+            '<https://api.github.com/comments?per_page=100&page=1>; rel="first", '
+            '<https://api.github.com/comments?per_page=100&page=12>; rel="last"'
+        )
+        api.side_effect = [(first_page, link_header)] + [[{"id": page}] for page in range(3, 13)]
+
+        rows = worker.list_comments("inbox")
+
+        self.assertEqual(len(rows), 10)
+        self.assertEqual([row["id"] for row in rows[-10:]], list(range(3, 13)))
+        requested_pages = [call.args[2].split("page=")[-1] for call in api.call_args_list]
+        self.assertEqual(requested_pages, ["1"] + [str(page) for page in range(3, 13)])
+
+    @patch.object(worker, "github")
+    def test_short_inbox_uses_first_page_without_extra_requests(self, api):
+        api.return_value = ([{"id": 1}, {"id": 2}], "")
+
+        rows = worker.list_comments("inbox")
+
+        self.assertEqual([row["id"] for row in rows], [1, 2])
+        api.assert_called_once()
+
 if __name__ == "__main__":
     unittest.main()
