@@ -18,7 +18,7 @@ from typing import Any
 GITHUB_API = "https://api.github.com"
 DISCORD_API = "https://discord.com/api/v10"
 INBOX_REPO = "eagleofthunderbolt-del/SEI"
-INBOX_ISSUE = 15
+INBOX_ISSUE = 21
 MAX_RESULT = 5500
 INBOX_SCAN_PAGES = 10
 USER_AGENT = "SEI-Discord-Worker/0.1"
