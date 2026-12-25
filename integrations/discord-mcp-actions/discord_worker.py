@@ -23,7 +23,7 @@ def inbox_issue_number() -> int:
     return int(raw) if raw.isdigit() and int(raw) > 0 else 0
 
 
-INBOX_ISSUE = inbox_issue_number()
+
 MAX_RESULT = 5500
 INBOX_SCAN_PAGES = 10
 USER_AGENT = "SEI-Discord-Worker/0.1"
@@ -128,7 +128,7 @@ def discord(token: str, method: str, path: str, payload: dict[str, Any] | None =
 
 def load_config() -> dict[str, Any]:
     inbox_token = os.environ.get("SEI_INBOX_TOKEN", "").strip()
-    if INBOX_ISSUE <= 0:
+    if inbox_issue_number() <= 0:
         raise SafeError("SEI_INBOX_ISSUE must be a positive issue number.")
     guild = os.environ.get("SEI_DISCORD_GUILD_ID", "").strip()
     channels = {x.strip() for x in os.environ.get("SEI_ALLOWED_CHANNEL_IDS", "").split(",") if x.strip()}
@@ -161,7 +161,7 @@ def list_comments(token: str) -> list[dict[str, Any]]:
     # so a busy inbox does not strand new commands beyond the first 500 comments.
     first_page, link_header = github(
         token, "GET",
-        f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments?per_page=100&page=1",
+        f"/repos/{INBOX_REPO}/issues/{inbox_issue_number()}/comments?per_page=100&page=1",
         include_link_header=True,
     )
     if not isinstance(first_page, list):
