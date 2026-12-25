@@ -97,16 +97,12 @@ def split_discord_message(message: str) -> list[str]:
             chunks.append(remaining)
             break
         window = remaining[:MAX_DISCORD_CHUNK + 1]
-        boundary = window.rfind("\\n")
+        boundary = window.rfind("\n")
         if boundary < MAX_DISCORD_CHUNK // 2:
             boundary = window.rfind(" ")
         cut = boundary + 1 if boundary > 0 else MAX_DISCORD_CHUNK
-        chunk = remaining[:cut].rstrip()
-        if not chunk:
-            cut = MAX_DISCORD_CHUNK
-            chunk = remaining[:cut]
-        chunks.append(chunk)
-        remaining = remaining[cut:].lstrip()
+        chunks.append(remaining[:cut])
+        remaining = remaining[cut:]
     return chunks
 
 
