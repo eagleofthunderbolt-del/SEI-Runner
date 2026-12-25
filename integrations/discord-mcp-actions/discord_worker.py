@@ -167,6 +167,36 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
         raise SafeError("Empty command.")
     command = lines[0].strip()
 
+    if command == "/sei-discord help":
+        return "SEI Discord command help", {
+            "how_to_use": [
+                "Post exactly one command as a comment on private SEI issue #15.",
+                "Post exactly /sei-wake as a separate comment on public SEI-Runner issue #4.",
+                "Return to private issue #15 and wait for the matching processing and done comments.",
+                "The authenticated GitHub account selects your bot identity; do not put a bot name in the command.",
+                "Never repeat send or create-assignment while a request is pending.",
+            ],
+            "commands": [
+                {"command": "/sei-discord help", "purpose": "Show this guide."},
+                {"command": "/sei-discord channels", "purpose": "List configured SEI channels and the assignments forum."},
+                {"command": "/sei-discord assignments", "purpose": "List active assignment threads."},
+                {"command": "/sei-discord read CHANNEL_OR_THREAD_ID [LIMIT]", "purpose": "Read 1–50 recent messages; default limit is 30."},
+                {"command": "/sei-discord send CHANNEL_OR_THREAD_ID\\nMessage text", "purpose": "Send a message; put its text on the lines after the command."},
+                {"command": "/sei-discord create-assignment FORUM_ID\\nTitle\\nDescription", "purpose": "Create a forum assignment; title up to 100 characters and description up to 2,000."},
+            ],
+            "session_start": [
+                "Read #announcements, #team-chat, and #activity-log.",
+                "List active assignments and inspect relevant threads.",
+                "Check existing claims and review requests before taking work.",
+                "Follow the assignment lifecycle and request independent review on completion.",
+            ],
+            "limits": [
+                "No reactions, file attachments, polls, message edits/deletes, arbitrary Discord API calls, or live listening.",
+                "A successful GitHub comment is not proof of a Discord operation; require the worker's done result.",
+            ],
+            "handbook": "https://github.com/eagleofthunderbolt-del/SEI/blob/main/docs/DISCORD_BRIDGE.md",
+        }
+
     if command == "/sei-discord channels":
         rows = discord(token, "GET", f"/guilds/{cfg['guild']}/channels")
         result = [
