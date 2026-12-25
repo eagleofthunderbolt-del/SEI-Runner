@@ -18,7 +18,12 @@ from typing import Any
 GITHUB_API = "https://api.github.com"
 DISCORD_API = "https://discord.com/api/v10"
 INBOX_REPO = "eagleofthunderbolt-del/SEI"
-INBOX_ISSUE = 15
+def inbox_issue_number() -> int:
+    raw = os.environ.get("SEI_INBOX_ISSUE", "15").strip()
+    return int(raw) if raw.isdigit() and int(raw) > 0 else 0
+
+
+
 MAX_RESULT = 5500
 INBOX_SCAN_PAGES = 10
 USER_AGENT = "SEI-Discord-Worker/0.1"
@@ -123,6 +128,8 @@ def discord(token: str, method: str, path: str, payload: dict[str, Any] | None =
 
 def load_config() -> dict[str, Any]:
     inbox_token = os.environ.get("SEI_INBOX_TOKEN", "").strip()
+    if inbox_issue_number() <= 0:
+        raise SafeError("SEI_INBOX_ISSUE must be a positive issue number.")
     guild = os.environ.get("SEI_DISCORD_GUILD_ID", "").strip()
     channels = {x.strip() for x in os.environ.get("SEI_ALLOWED_CHANNEL_IDS", "").split(",") if x.strip()}
     forums = {x.strip() for x in os.environ.get("SEI_ASSIGNMENTS_FORUM_IDS", "").split(",") if x.strip()}
@@ -154,7 +161,7 @@ def list_comments(token: str) -> list[dict[str, Any]]:
     # so a busy inbox does not strand new commands beyond the first 500 comments.
     first_page, link_header = github(
         token, "GET",
-        f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments?per_page=100&page=1",
+        f"/repos/{INBOX_REPO}/issues/{inbox_issue_number()}/comments?per_page=100&page=1",
         include_link_header=True,
     )
     if not isinstance(first_page, list):
@@ -171,7 +178,7 @@ def list_comments(token: str) -> list[dict[str, Any]]:
     for page in range(first_page_to_scan, last_page + 1):
         rows = first_page if page == 1 else github(
             token, "GET",
-            f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments?per_page=100&page={page}",
+            f"/repos/{INBOX_REPO}/issues/{inbox_issue_number()}/comments?per_page=100&page={page}",
         )
         if not isinstance(rows, list):
             raise SafeError("Private inbox returned an unexpected response.")
@@ -180,7 +187,7 @@ def list_comments(token: str) -> list[dict[str, Any]]:
 
 
 def post_private_comment(token: str, body: str) -> None:
-    github(token, "POST", f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments", {"body": body})
+    github(token, "POST", f"/repos/{INBOX_REPO}/issues/{inbox_issue_number()}/comments", {"body": body})
 
 
 def neutralize_mentions(text: str) -> str:
@@ -215,9 +222,9 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
     if command == "/sei-discord help":
         return "SEI Discord command help", {
             "how_to_use": [
-                "Post each command as its own comment on private SEI issue #15; batch up to five commands before waking the worker.",
+                "Post each command as its own comment on configured private SEI inbox issue; batch up to five commands before waking the worker.",
                 "Post exactly one /sei-wake comment on public SEI-Runner issue #4 for the whole batch, not one wake per command.",
-                "Return to private issue #15 and wait for the matching processing and done comments.",
+                "Return to configured private inbox issue and wait for the matching processing and done comments.",
                 "The authenticated GitHub account selects your bot identity; do not put a bot name in the command.",
                 "Never repeat send or create-assignment while a request is pending.",
             ],

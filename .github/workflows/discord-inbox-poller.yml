@@ -39,6 +39,7 @@ jobs:
         env:
           SEI_QUEUE_RUNNER_TOKEN: ${{ secrets.SEI_QUEUE_RUNNER_TOKEN }}
           SEI_INBOX_TOKEN: ${{ secrets.SEI_INBOX_TOKEN }}
+          SEI_INBOX_ISSUE: "18"
           SEI_DISCORD_GUILD_ID: ${{ secrets.SEI_DISCORD_GUILD_ID }}
           SEI_ALLOWED_CHANNEL_IDS: ${{ secrets.SEI_ALLOWED_CHANNEL_IDS }}
           SEI_ASSIGNMENTS_FORUM_IDS: ${{ secrets.SEI_ASSIGNMENTS_FORUM_IDS }}
