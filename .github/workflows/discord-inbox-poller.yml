@@ -45,6 +45,16 @@ jobs:
           WILBUR_DISCORD_BOT_TOKEN: ${{ secrets.WILBUR_DISCORD_BOT_TOKEN }}
         run: python3 cloudflare_queue_worker.py
 
+      - name: Bridge private GitHub commands to Cloudflare queue
+        working-directory: integrations/discord-mcp-actions
+        env:
+          SEI_QUEUE_URL: https://sei-command-queue.sei-command-queue.workers.dev
+          SEI_QUEUE_RUNNER_TOKEN: ${{ secrets.SEI_QUEUE_RUNNER_TOKEN }}
+          SEI_INBOX_TOKEN: ${{ secrets.SEI_INBOX_TOKEN }}
+          SEI_ORVILLE_GITHUB_LOGIN: ${{ vars.SEI_ORVILLE_GITHUB_LOGIN }}
+          SEI_WILBUR_GITHUB_LOGIN: ${{ vars.SEI_WILBUR_GITHUB_LOGIN }}
+        run: python3 cloudflare_github_bridge.py
+
       - name: Run private inbox fallback
         continue-on-error: true
         working-directory: integrations/discord-mcp-actions
