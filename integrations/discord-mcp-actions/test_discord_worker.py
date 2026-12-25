@@ -6,6 +6,14 @@ import discord_worker as worker
 
 
 class ConfigTests(unittest.TestCase):
+    def test_inbox_issue_is_configurable_and_validated(self):
+        with patch.dict(os.environ, {"SEI_INBOX_ISSUE": "18"}, clear=True):
+            self.assertEqual(worker.inbox_issue_number(), 18)
+        with patch.dict(os.environ, {"SEI_INBOX_ISSUE": "0"}, clear=True):
+            self.assertEqual(worker.inbox_issue_number(), 0)
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(worker.inbox_issue_number(), 15)
+
     def test_requires_distinct_agent_logins(self):
         env = {
             "SEI_INBOX_TOKEN": "inbox",
