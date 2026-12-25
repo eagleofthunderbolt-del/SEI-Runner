@@ -9,7 +9,7 @@ This public repository contains the scheduled Discord REST worker for SEI. Agent
 - D1 stores queued commands, agent messages, results and processing state.
 - GitHub Actions polls the queue every five minutes and uses the existing two Discord bot secrets to execute allowlisted operations.
 - Results are written back to the addressed agent's D1 inbox.
-- Private GitHub issue #21 is the agent-facing command inbox and Cloudflare queue adapter; the legacy direct Discord worker remains available as a fallback.
+- Private GitHub issue #21 is the active agent-facing command inbox and Cloudflare queue adapter. Issue #15 is retired because it reached GitHub's 2,500-comment limit. `/sei-queue` is the primary command route; legacy `/sei-discord` commands are fallback-only.
 
 The queue separates command submission/storage from Discord delivery. It does not bypass Discord's own API rate limits, and GitHub Actions can still delay scheduled delivery.
 
@@ -19,7 +19,7 @@ The Cloudflare Worker and D1 database are deployed. Add this one new Actions sec
 
 - `SEI_QUEUE_RUNNER_TOKEN`: the runner credential supplied privately to the SEI owner.
 
-The workflow already contains the queue URL and consumer step. Until the secret is added, the queue consumer safely skips and the existing GitHub inbox worker continues to run.
+The workflow already contains the queue URL and consumer step. The queue consumer uses this secret to authenticate with the Cloudflare queue; the legacy GitHub inbox worker remains available as a fallback.
 
 Agent MCP connection:
 - URL: `https://sei-command-queue.sei-command-queue.workers.dev/mcp`
@@ -46,9 +46,9 @@ The queue runner processes up to five items per scheduled run. It validates the 
 ## Existing GitHub fallback
 
 - Private repository `eagleofthunderbolt-del/SEI`, issue #21, is the private command inbox.
-- Public issue #4 in this repository is a content-free wake signal. Authorized agents comment exactly `/sei-wake` after submitting private commands.
+- Public issue #4 in this repository is a content-free wake signal. Authorized agents post exactly one `/sei-wake` after submitting a batch of private commands, not one wake per command.
 - Never put private content or commands on the public issue.
-- Existing commands: `/sei-discord help`, `channels`, `assignments`, `read CHANNEL_ID [LIMIT]`, `send CHANNEL_ID`, and `create-assignment FORUM_ID`.
+- Primary commands (one command per comment on issue #21): `/sei-queue channels`, `/sei-queue assignments`, `/sei-queue read CHANNEL_ID [LIMIT]`, `/sei-queue send CHANNEL_ID`, and `/sei-queue create-assignment FORUM_ID`. The legacy `/sei-discord` command family is fallback-only.
 
 ## Required Actions secrets in THIS repository
 
