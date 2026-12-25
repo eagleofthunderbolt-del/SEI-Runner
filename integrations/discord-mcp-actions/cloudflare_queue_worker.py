@@ -83,6 +83,33 @@ def validate_channel(agent: str, channel_id: str) -> dict[str, Any]:
     return channel
 
 
+
+MAX_DISCORD_CHUNK = 1900
+MAX_SEND_INPUT = 10000
+
+
+def split_discord_message(message: str) -> list[str]:
+    """Split long text into ordered Discord-safe chunks without dropping content."""
+    remaining = message.strip()
+    chunks: list[str] = []
+    while remaining:
+        if len(remaining) <= MAX_DISCORD_CHUNK:
+            chunks.append(remaining)
+            break
+        window = remaining[:MAX_DISCORD_CHUNK + 1]
+        boundary = window.rfind("\\n")
+        if boundary < MAX_DISCORD_CHUNK // 2:
+            boundary = window.rfind(" ")
+        cut = boundary + 1 if boundary > 0 else MAX_DISCORD_CHUNK
+        chunk = remaining[:cut].rstrip()
+        if not chunk:
+            cut = MAX_DISCORD_CHUNK
+            chunk = remaining[:cut]
+        chunks.append(chunk)
+        remaining = remaining[cut:].lstrip()
+    return chunks
+
+
 def execute(item: dict[str, Any]) -> Any:
     agent = item.get("agent_id")
     if agent not in BOTS or not BOTS[agent]:
@@ -92,12 +119,21 @@ def execute(item: dict[str, Any]) -> Any:
     if op == "discord.send":
         channel_id = str(p.get("channel_id", ""))
         content = str(p.get("content", ""))
-        if not content or len(content) > 2000:
-            raise SafeError("Discord messages must contain 1–2,000 characters.")
+        if not content or len(content) > MAX_SEND_INPUT:
+            raise SafeError(f"Discord messages must contain 1–{MAX_SEND_INPUT} characters.")
         validate_channel(agent, channel_id)
-        sent = discord(agent, "POST", f"/channels/{channel_id}/messages",
-                       {"content": content, "allowed_mentions": {"parse": []}})
-        return {"message_id": sent.get("id"), "channel_id": sent.get("channel_id")}
+        chunks = split_discord_message(content)
+        sent_ids: list[str] = []
+        for chunk in chunks:
+            try:
+                sent = discord(agent, "POST", f"/channels/{channel_id}/messages",
+                               {"content": chunk, "allowed_mentions": {"parse": []}})
+                sent_ids.append(str(sent.get("id")))
+            except SafeError as exc:
+                if sent_ids:
+                    raise SafeError(f"Partial delivery: {len(sent_ids)} of {len(chunks)} parts sent; message IDs: {', '.join(sent_ids)}. Do not resend the whole message. Remaining parts were not sent.") from exc
+                raise
+        return {"message_ids": sent_ids, "parts": len(chunks), "channel_id": channel_id}
     if op == "discord.read":
         channel_id = str(p.get("channel_id", ""))
         limit = min(50, max(1, int(p.get("limit", 30))))
