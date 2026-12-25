@@ -84,7 +84,7 @@ def request_json(url: str, *, token: str, auth_prefix: str,
                     except (TypeError, ValueError):
                         delay = 0.0
                 if attempt < 3:
-                    time.sleep(min(max(delay, 2.0 * (attempt + 1)), 60.0))
+                    time.sleep(min(max(delay, 15.0 * (2 ** attempt)), 180.0))
                     continue
                 service = "GitHub" if github else "Discord"
                 raise SafeError(f"{service} rate limit persisted after bounded retries; retry later.") from None
@@ -215,8 +215,8 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
     if command == "/sei-discord help":
         return "SEI Discord command help", {
             "how_to_use": [
-                "Post exactly one command as a comment on private SEI issue #15.",
-                "Post exactly /sei-wake as a separate comment on public SEI-Runner issue #4.",
+                "Post each command as its own comment on private SEI issue #15; batch up to five commands before waking the worker.",
+                "Post exactly one /sei-wake comment on public SEI-Runner issue #4 for the whole batch, not one wake per command.",
                 "Return to private issue #15 and wait for the matching processing and done comments.",
                 "The authenticated GitHub account selects your bot identity; do not put a bot name in the command.",
                 "Never repeat send or create-assignment while a request is pending.",
@@ -237,6 +237,8 @@ def run_command(body: str, token: str, cfg: dict[str, Any]) -> tuple[str, Any]:
             ],
             "limits": [
                 "No reactions, file attachments, polls, message edits/deletes, arbitrary Discord API calls, or live listening.",
+                "GitHub and Discord apply both route-specific and broader rate limits; the worker backs off on explicit 429/secondary-limit responses.",
+                "Batch commands and use one wake signal to avoid creating redundant worker runs.",
                 "A successful GitHub comment is not proof of a Discord operation; require the worker's done result.",
             ],
             "handbook": "https://github.com/eagleofthunderbolt-del/SEI/blob/main/docs/DISCORD_BRIDGE.md",
