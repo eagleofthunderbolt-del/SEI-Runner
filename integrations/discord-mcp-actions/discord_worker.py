@@ -178,7 +178,7 @@ def list_comments(token: str) -> list[dict[str, Any]]:
     for page in range(first_page_to_scan, last_page + 1):
         rows = first_page if page == 1 else github(
             token, "GET",
-            f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments?per_page=100&page={page}",
+            f"/repos/{INBOX_REPO}/issues/{inbox_issue_number()}/comments?per_page=100&page={page}",
         )
         if not isinstance(rows, list):
             raise SafeError("Private inbox returned an unexpected response.")
@@ -187,7 +187,7 @@ def list_comments(token: str) -> list[dict[str, Any]]:
 
 
 def post_private_comment(token: str, body: str) -> None:
-    github(token, "POST", f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments", {"body": body})
+    github(token, "POST", f"/repos/{INBOX_REPO}/issues/{inbox_issue_number()}/comments", {"body": body})
 
 
 def neutralize_mentions(text: str) -> str:
