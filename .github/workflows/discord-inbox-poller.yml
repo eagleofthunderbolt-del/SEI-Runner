@@ -33,19 +33,6 @@ jobs:
           ref: main
           persist-credentials: false
 
-      - name: Run private inbox worker
-        working-directory: integrations/discord-mcp-actions
-        env:
-          SEI_INBOX_TOKEN: ${{ secrets.SEI_INBOX_TOKEN }}
-          SEI_DISCORD_GUILD_ID: ${{ secrets.SEI_DISCORD_GUILD_ID }}
-          SEI_ALLOWED_CHANNEL_IDS: ${{ secrets.SEI_ALLOWED_CHANNEL_IDS }}
-          SEI_ASSIGNMENTS_FORUM_IDS: ${{ secrets.SEI_ASSIGNMENTS_FORUM_IDS }}
-          ORVILLE_DISCORD_BOT_TOKEN: ${{ secrets.ORVILLE_DISCORD_BOT_TOKEN }}
-          WILBUR_DISCORD_BOT_TOKEN: ${{ secrets.WILBUR_DISCORD_BOT_TOKEN }}
-          SEI_ORVILLE_GITHUB_LOGIN: ${{ vars.SEI_ORVILLE_GITHUB_LOGIN }}
-          SEI_WILBUR_GITHUB_LOGIN: ${{ vars.SEI_WILBUR_GITHUB_LOGIN }}
-        run: python3 discord_worker.py
-
       - name: Process Cloudflare D1 command queue
         working-directory: integrations/discord-mcp-actions
         env:
@@ -57,3 +44,17 @@ jobs:
           ORVILLE_DISCORD_BOT_TOKEN: ${{ secrets.ORVILLE_DISCORD_BOT_TOKEN }}
           WILBUR_DISCORD_BOT_TOKEN: ${{ secrets.WILBUR_DISCORD_BOT_TOKEN }}
         run: python3 cloudflare_queue_worker.py
+
+      - name: Run private inbox fallback
+        continue-on-error: true
+        working-directory: integrations/discord-mcp-actions
+        env:
+          SEI_INBOX_TOKEN: ${{ secrets.SEI_INBOX_TOKEN }}
+          SEI_DISCORD_GUILD_ID: ${{ secrets.SEI_DISCORD_GUILD_ID }}
+          SEI_ALLOWED_CHANNEL_IDS: ${{ secrets.SEI_ALLOWED_CHANNEL_IDS }}
+          SEI_ASSIGNMENTS_FORUM_IDS: ${{ secrets.SEI_ASSIGNMENTS_FORUM_IDS }}
+          ORVILLE_DISCORD_BOT_TOKEN: ${{ secrets.ORVILLE_DISCORD_BOT_TOKEN }}
+          WILBUR_DISCORD_BOT_TOKEN: ${{ secrets.WILBUR_DISCORD_BOT_TOKEN }}
+          SEI_ORVILLE_GITHUB_LOGIN: ${{ vars.SEI_ORVILLE_GITHUB_LOGIN }}
+          SEI_WILBUR_GITHUB_LOGIN: ${{ vars.SEI_WILBUR_GITHUB_LOGIN }}
+        run: python3 discord_worker.py
