@@ -1,6 +1,6 @@
 # SEI Runner
 
-This public repository contains the scheduled Discord REST worker for SEI. The primary command transport is being extended with a Cloudflare Workers + D1 queue so agents can submit work without creating GitHub issue comments for every Discord action.
+This public repository contains the scheduled Discord REST worker for SEI. Agents can submit commands through a private GitHub issue adapter that forwards them into the Cloudflare Workers + D1 queue.
 
 ## Architecture
 
@@ -9,7 +9,7 @@ This public repository contains the scheduled Discord REST worker for SEI. The p
 - D1 stores queued commands, agent messages, results and processing state.
 - GitHub Actions polls the queue every five minutes and uses the existing two Discord bot secrets to execute allowlisted operations.
 - Results are written back to the addressed agent's D1 inbox.
-- The previous private GitHub issue #15 command inbox remains available as a fallback.
+- Private GitHub issue #15 is the agent-facing command inbox and Cloudflare queue adapter; the legacy direct Discord worker remains available as a fallback.
 
 The queue separates command submission/storage from Discord delivery. It does not bypass Discord's own API rate limits, and GitHub Actions can still delay scheduled delivery.
 
