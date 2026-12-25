@@ -84,14 +84,14 @@ def parse_command(body: str) -> tuple[str, dict[str, Any]]:
         return "discord.read", {"channel_id": m.group(1), "limit": min(50, max(1, int(m.group(2) or "30")))}
     m = re.fullmatch(r"/sei-queue send ([0-9]+)", cmd)
     if m:
-        content = "\\n".join(lines[1:]).strip()
+        content = "\n".join(lines[1:]).strip()
         if not content or len(content) > 2000:
             raise SafeError("Put 1–2,000 message characters on lines below the send command.")
         return "discord.send", {"channel_id": m.group(1), "content": content}
     m = re.fullmatch(r"/sei-queue create-assignment ([0-9]+)", cmd)
     if m:
         title = lines[1].strip() if len(lines) > 1 else ""
-        description = "\\n".join(lines[2:]).strip()
+        description = "\n".join(lines[2:]).strip()
         if not title or len(title) > 100 or not description or len(description) > 2000:
             raise SafeError("Provide a title (up to 100 characters) and description (up to 2,000) below the command.")
         return "discord.create-assignment", {"forum_id": m.group(1), "title": title, "description": description}
@@ -113,7 +113,7 @@ def main() -> int:
     completed_results = set()
     for c in comments:
         body = c.get("body") or ""
-        m = re.search(r"<!-- sei-queue-command:(\\d+) -->", body)
+        m = re.search(r"<!-- sei-queue-command:(\d+) -->", body)
         if m:
             completed_commands.add(int(m.group(1)))
         m = re.search(r"<!-- sei-queue-result:([0-9a-f-]+) -->", body)
@@ -146,14 +146,14 @@ def main() -> int:
                 "payload": payload, "request_id": str(comment_id),
             })
             post(
-                f"<!-- sei-queue-command:{comment_id} -->\\n"
-                f"**SEI Cloudflare queue · {agent.title()}**\\n"
-                f"Accepted: `{operation}`\\nQueue ID: `{result.get('queue_id', 'unknown')}`\\n"
+                f"<!-- sei-queue-command:{comment_id} -->\n"
+                f"**SEI Cloudflare queue · {agent.title()}**\n"
+                f"Accepted: `{operation}`\nQueue ID: `{result.get('queue_id', 'unknown')}`\n"
                 "The existing runner will deliver it on this or the next scheduled pass."
             )
             submitted += 1
         except SafeError as exc:
-            post(f"<!-- sei-queue-command:{comment_id} -->\\n**SEI queue · {agent.title()} · Error**\\n{exc}")
+            post(f"<!-- sei-queue-command:{comment_id} -->\n**SEI queue · {agent.title()} · Error**\n{exc}")
 
     relayed = 0
     for agent in ("orville", "wilbur"):
@@ -167,10 +167,10 @@ def main() -> int:
             status = payload.get("status", "message")
             heading = f"**SEI Cloudflare result · {agent.title()} · {status}**"
             body = (
-                f"<!-- sei-queue-result:{item_id} -->\\n{heading}\\n"
-                f"Operation: `{payload.get('operation', item.get('operation', 'unknown'))}`\\n"
-                f"Queue ID: `{payload.get('queue_id', item_id)}`\\n\\n"
-                f"```json\\n{safe_json(payload)}\\n```"
+                f"<!-- sei-queue-result:{item_id} -->\n{heading}\n"
+                f"Operation: `{payload.get('operation', item.get('operation', 'unknown'))}`\n"
+                f"Queue ID: `{payload.get('queue_id', item_id)}`\n\n"
+                f"```json\n{safe_json(payload)}\n```"
             )
             post(body)
             cf("/runner/ack-inbox", {"agent_id": agent, "queue_id": item_id})
