@@ -20,9 +20,7 @@ DISCORD_API = "https://discord.com/api/v10"
 INBOX_REPO = "eagleofthunderbolt-del/SEI"
 def inbox_issue_number() -> int:
     raw = os.environ.get("SEI_INBOX_ISSUE", "15").strip()
-    if not raw.isdigit() or int(raw) <= 0:
-        raise SafeError("SEI_INBOX_ISSUE must be a positive issue number.")
-    return int(raw)
+    return int(raw) if raw.isdigit() and int(raw) > 0 else 0
 
 
 INBOX_ISSUE = inbox_issue_number()
@@ -130,6 +128,8 @@ def discord(token: str, method: str, path: str, payload: dict[str, Any] | None =
 
 def load_config() -> dict[str, Any]:
     inbox_token = os.environ.get("SEI_INBOX_TOKEN", "").strip()
+    if INBOX_ISSUE <= 0:
+        raise SafeError("SEI_INBOX_ISSUE must be a positive issue number.")
     guild = os.environ.get("SEI_DISCORD_GUILD_ID", "").strip()
     channels = {x.strip() for x in os.environ.get("SEI_ALLOWED_CHANNEL_IDS", "").split(",") if x.strip()}
     forums = {x.strip() for x in os.environ.get("SEI_ASSIGNMENTS_FORUM_IDS", "").split(",") if x.strip()}
