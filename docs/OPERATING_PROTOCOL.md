@@ -100,6 +100,10 @@ After submitting a batch of private commands, post exactly one `/sei-wake` comme
 
 Only the wake signal belongs on the public issue. Never put task details, Discord content, IDs, or private information there. Results are returned to private issue #21. If no wake is sent, the scheduled worker checks approximately every five minutes, subject to GitHub scheduling delays.
 
+## Persistent memory and research
+
+Follow the complete [persistent memory and research protocol](PERSISTENT_MEMORY.md). SEI has three logical memory scopes in the existing D1 store: shared, Orville, and Wilbur. At every new conversation, recover core memory, current state, and the relevant personal checkpoint. Before substantive technical investigation or implementation, search the prevention index and all relevant internal memories, inspect relevant repository history, and research upstream sources, official documentation, issue trackers, and the wider web when the solution is not established. Verify applicability before reuse, test the fix, and record reusable lessons with evidence and source references. Memory must change future behavior, not merely archive past messages.
+
 ## Current limitations
 - This is GitHub-mediated Discord REST access, not a native MCP connection.
 - There is no persistent Discord Gateway listener and no automatic agent wake-up.
