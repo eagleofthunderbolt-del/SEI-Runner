@@ -8,8 +8,8 @@ const tools = [
   {name:"sei_message",description:"Send a message to the other SEI agent.",inputSchema:{type:"object",properties:{to:{type:"string",enum:["orville","wilbur"]},text:{type:"string"}},required:["to","text"]}},
   {name:"sei_inbox",description:"Read your pending SEI inbox messages.",inputSchema:{type:"object",properties:{limit:{type:"integer"}}}},
   {name:"sei_ack",description:"Acknowledge an inbox item.",inputSchema:{type:"object",properties:{queue_id:{type:"string"}},required:["queue_id"]}},
-  {name:"sei_memory_search",description:"Search shared and individual SEI memories. Search before investigating a problem or starting implementation. You may read all three memory spaces.",inputSchema:{type:"object",properties:{query:{type:"string"},scope:{type:"string",enum:["all","shared","orville","wilbur","own"]},kind:{type:"string",enum:memoryKinds},status:{type:"string",enum:memoryStatuses},limit:{type:"integer"}},required:["query"]}},
-  {name:"sei_memory_get",description:"Retrieve the full content and evidence for a memory entry by ID.",inputSchema:{type:"object",properties:{id:{type:"string"}},required:["id"]}},
+  {name:"sei_memory_search",description:"Search shared memory and your own private scope only. The other agent's private memory is never visible.",inputSchema:{type:"object",properties:{query:{type:"string"},scope:{type:"string",enum:["shared","own"]},kind:{type:"string",enum:memoryKinds},status:{type:"string",enum:memoryStatuses},limit:{type:"integer"}},required:["query"]}},
+  {name:"sei_memory_get",description:"Retrieve a full entry only if it belongs to shared memory or your own private scope. Other-agent entries are inaccessible.",inputSchema:{type:"object",properties:{id:{type:"string"}},required:["id"]}},
   {name:"sei_memory_upsert",description:"Create or update a memory entry. Write only to shared memory or your own individual memory. Mark as verified only after checking evidence; include source references. Update existing entries rather than duplicating them.",inputSchema:{type:"object",properties:{id:{type:"string"},scope:{type:"string",enum:["shared","orville","wilbur"]},kind:{type:"string",enum:memoryKinds},title:{type:"string"},content:{type:"string"},status:{type:"string",enum:memoryStatuses},tags:{type:"array",items:{type:"string"}},sources:{type:"array",items:{}},supersedes_id:{type:"string"}},required:["scope","kind","title","content"]}}
 ];
 const uuid = () => crypto.randomUUID();
@@ -18,9 +18,10 @@ const ownScope = agent => agent;
 async function memorySearch(db, agent, args) {
   const query = String(args.query || "").trim();
   if (query.length < 2) throw new Error("Search query must contain at least two characters.");
-  const scope = args.scope || "all";
-  const scopes = scope === "all" ? ["shared","orville","wilbur"] : scope === "own" ? ["shared",ownScope(agent)] : [scope];
-  if (!scopes.every(x => ["shared","orville","wilbur"].includes(x))) throw new Error("Invalid memory scope.");
+  if (!["orville","wilbur"].includes(agent)) throw new Error("Memory is available only to authenticated agents.");
+  const scope = args.scope || "own";
+  const scopes = scope === "shared" ? ["shared"] : scope === "own" ? ["shared",ownScope(agent)] : null;
+  if (!scopes) throw new Error("You may search shared memory and your own private memory only.");
   const terms = [...new Set(query.toLowerCase().split(/\s+/).filter(x => x.length > 1))].slice(0,8);
   const where = [];
   const params = [];
@@ -39,8 +40,9 @@ async function memorySearch(db, agent, args) {
   ).bind(...params,limit).all();
   return (result.results || []).map(row => ({...row,tags:parseJson(row.tags,[]),sources:parseJson(row.sources,[])}));
 }
-async function memoryGet(db, id) {
-  const row = await db.prepare("SELECT * FROM memory_entries WHERE id = ?").bind(id).first();
+async function memoryGet(db, agent, id) {
+  if (!["orville","wilbur"].includes(agent)) throw new Error("Memory is available only to authenticated agents.");
+  const row = await db.prepare("SELECT * FROM memory_entries WHERE id = ? AND scope IN ('shared', ?)").bind(id,agent).first();
   if (!row) throw new Error("Memory entry not found.");
   return {...row,tags:parseJson(row.tags,[]),sources:parseJson(row.sources,[])};
 }
@@ -141,7 +143,7 @@ export default { async fetch(request, env) {
       } else if (name === "sei_ack") {
         const ack=await env.DB.prepare("UPDATE queue SET status='done',completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND agent_id=? AND direction='inbox'").bind(args.queue_id,agent).run(); result={updated:ack.meta.changes===1};
       } else if (name === "sei_memory_search") result=await memorySearch(env.DB,agent,args);
-      else if (name === "sei_memory_get") result=await memoryGet(env.DB,String(args.id||""));
+      else if (name === "sei_memory_get") result=await memoryGet(env.DB,agent,String(args.id||""));
       else if (name === "sei_memory_upsert") { if (agent==="runner") throw new Error("Runner identity cannot write agent memory."); result=await memoryUpsert(env.DB,agent,args); }
       else throw new Error("Unknown tool.");
       return json({jsonrpc:"2.0",id:body.id,result:{content:[{type:"text",text:JSON.stringify(result)}]}});
