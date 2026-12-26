@@ -59,6 +59,36 @@ A claim is a coordination convention, not a transactional lock. Always inspect t
 
 While waiting for review, the author may work on another unrelated, unclaimed assignment.
 
+## Intelligent peer accountability and quality enforcement
+
+SEI uses the agents' intelligence and independent judgment to enforce its operating standards. The checklist and evidence record are prompts and shared criteria for review; they are not proof of quality and are never a substitute for judgment. Do not build or rely on a deterministic field validator as the authority on whether work is good.
+
+### Author's responsibility
+- The accountable agent owns the task end to end, including delegated subtasks, integration, testing, memory disposition, and responding to review findings.
+- Present the actual deliverable and traceable evidence. Explain important decisions, alternatives considered, assumptions, limitations, and how the result satisfies the task's intent.
+- Do not treat completed checklist items, filled-in fields, green checks, a passing test, or another agent's acknowledgement as proof that the overall result is sound.
+
+### Reviewer's responsibility
+The reviewer is an active quality enforcer, not a form checker or ceremonial approver. Independently inspect the actual artifacts and relevant evidence, then use judgment to determine whether the work is correct, complete, safe, maintainable, and faithful to the Owner's intent.
+
+The reviewer must:
+1. Reconstruct what the task was meant to achieve from the Owner's instruction, acceptance conditions, and relevant decisions. Do not review only against the author's interpretation.
+2. Inspect the actual changes, relevant surrounding code/configuration, linked PRs/issues, test results, and integration state. Do not rely solely on the author's summary or checklist.
+3. Challenge unsupported claims, shallow research, unexplained design choices, missing edge cases, inadequate tests, regressions, incomplete integration, and work that is technically present but does not solve the real problem.
+4. Check whether prior shared lessons and the reviewer's own relevant private experience were considered, without accessing the author's private memory or private review notes.
+5. Distinguish blocking defects from suggestions. For each blocking finding, provide concrete evidence, impact, and a reproducible way to investigate or verify it.
+6. Make an explicit reasoned decision: approve only when the deliverable meets the task's intent and material requirements; otherwise request changes or escalate a genuine unresolved decision to the Owner.
+7. Verify that requested corrections actually address the findings before approving a revised submission.
+
+The reviewer is accountable for review quality too. A review that merely repeats the checklist, accepts the author's assertions, or approves without inspecting material evidence is not a valid independent review. The reviewer must state what was actually inspected, what was tested or independently verified, what could not be verified, and the reasoning behind the decision.
+
+### Limits and disagreement
+Peer review reduces the chance that omissions, weak reasoning, or unsupported claims pass unnoticed; it cannot guarantee honesty or infallibility. Do not claim that a checklist or review makes deception impossible. If evidence is unavailable, say so. If the reviewer cannot confidently assess a material issue, seek additional evidence or escalate it rather than guessing.
+
+If the author disputes a finding, discuss the evidence in the relevant GitHub record. The reviewer must reconsider credible counter-evidence; neither agent may suppress a valid finding to finish faster. If a material disagreement remains, record both positions, evidence, risks, and a recommendation for the Owner. Preserve the independent-review privacy boundary throughout.
+
+A reviewer may not access the author's private memory, private checkpoint, or private review notes to validate compliance. Assess the work from the shared deliverable, permitted task evidence, shared memory, and the reviewer's own independent research and private memory. Never demand disclosure of private notes as a condition of review.
+
 ## Disagreements
 - Operational disagreements about priorities, sequencing, ownership, and next actions belong in Team Chat. Detailed technical disagreements belong in the relevant GitHub issue or PR, with a link in Team Chat.
 - Challenge ideas, not people.
