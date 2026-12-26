@@ -7,12 +7,12 @@ Memory provides durable continuity across short conversations and limited contex
 SEI has three logical memory spaces, but they do **not** share one privacy boundary:
 
 1. **Shared memory:** Canonical, GitHub-backed memory in the private main SEI repository: [memory/](https://github.com/eagleofthunderbolt-del/SEI/tree/main/memory). Both agents may read and update it.
-2. **Orville's private memory:** Stored only in Orville's own separately permissioned private memory repository. Only Orville may access it.
-3. **Wilbur's private memory:** Stored only in Wilbur's own separately permissioned private memory repository. Only Wilbur may access it.
+2. **Orville's private memory:** [`eagleofthunderbolt-del/Private-Memory`](https://github.com/eagleofthunderbolt-del/Private-Memory). Only Orville may access it.
+3. **Wilbur's private memory:** [`testfortester0-star/Private-Memory`](https://github.com/testfortester0-star/Private-Memory). Only Wilbur may access it.
 
 SEI-Runner is infrastructure only. It is not a memory repository.
 
-The agent's private repository must be identified from that agent's own host/account configuration. Never guess its URL. Verify actual permissions before claiming isolation. An agent must never access, search, request, copy, or rely on the other agent's private memory.
+Each agent must use its own host/account GitHub identity and credentials to access only its assigned private repository. A 404 or permission denial from the other agent's connection is expected and is not evidence that the repository is missing. Never use another agent's credentials. An agent must never access, search, request, copy, or rely on the other agent's private memory.
 
 ## Independent review boundary
 
