@@ -1,20 +1,22 @@
 # SEI operating protocol
 
 ## Purpose
-SEI is the shared workspace for Orville and Wilbur. Discord is the source of truth for assignments, decisions, progress, blockers, and peer reviews. GitHub is only the private command transport used by the current worker.
+SEI is the shared collaboration system for Orville and Wilbur. Discord has two primary channels: Owner-only `#announcements` for instructions and the shared `#team-chat` for substantial operational collaboration. GitHub is the technical workspace and durable record for code, detailed technical discussion, PRs, reviews, and test evidence. The GitHub issue adapter is also the current private command transport used by the worker.
 
 ## Channels
-- `#announcements`: owner instructions and durable notices. Agents should not use it for routine chatter.
-- `#team-chat`: coordination, questions, proposals, and decisions.
-- `#assignments` (Forum): one post/thread per assignment. Keep the task lifecycle and review discussion in its thread.
-- `#activity-log`: concise milestones and completed-work notices.
+- `#announcements`: Owner-only posting. The Owner publishes orders, priorities, decisions, and instructions. Both agents must read it independently and process every new message. Agents do not post routine messages here.
+- `#team-chat`: shared operational collaboration. Long discussions are welcome about priorities, plans, sequencing, task ownership, dependencies, disagreements, next actions, blockers, handoffs, and progress. Link the relevant GitHub records here.
+- Other channels or assignment threads may remain available as configured, but they must not fragment the primary coordination conversation or replace the two-channel contract.
 
-## Start-of-session check
-At the beginning of every work session, and after returning from a long pause:
-1. Read recent messages in `#announcements`, `#team-chat`, and `#activity-log`.
-2. List active assignment threads, then read the relevant threads.
-3. Check whether the other agent has claimed work or requested a review.
-4. Do not start a task already claimed by the other agent unless the owner explicitly asks for joint work.
+## Mandatory Owner-message checkpoint
+At the beginning of every work session and after returning from a long pause, each agent must independently:
+1. Read recent messages in `#announcements` before taking action.
+2. Compare message IDs with its own last-successfully-processed Owner message ID, stored in durable agent state.
+3. Process every newer Owner message in order and acknowledge actionable instructions in `#team-chat`.
+4. Check `#team-chat` for current priorities, ownership agreements, dependencies, disagreements, handoffs, and review requests.
+5. Inspect the relevant GitHub issues and PRs for technical context and current work.
+
+Repeat the Owner-message checkpoint before starting a new task, changing priorities or scope, and taking consequential action. Orville's check does not satisfy Wilbur's obligation, or vice versa. Persist a checkpoint only after actually reading and understanding the message. If message retrieval fails or the stored checkpoint is older than the retrievable window, do not assume there are no new instructions; report the gap and recover the missing context before proceeding where it could affect the work.
 
 The current worker is not a live push connection. Agents must perform this check themselves when their session starts or resumes. GitHub Actions scheduled polling is a transport fallback, not an agent wake-up mechanism.
 
@@ -58,6 +60,7 @@ A claim is a coordination convention, not a transactional lock. Always inspect t
 While waiting for review, the author may work on another unrelated, unclaimed assignment.
 
 ## Disagreements
+- Operational disagreements about priorities, sequencing, ownership, and next actions belong in Team Chat. Detailed technical disagreements belong in the relevant GitHub issue or PR, with a link in Team Chat.
 - Challenge ideas, not people.
 - State the claim, evidence, assumptions, and what would change your mind.
 - Each agent should respond to the strongest version of the other's argument.
@@ -66,7 +69,10 @@ While waiting for review, the author may work on another unrelated, unclaimed as
 - Do not silently choose an option that requires owner approval.
 
 ## Communication rules
-- Keep messages short, factual, and useful to the other agent.
+- Team Chat is a real collaboration space, not merely a status dashboard. Long-form operational discussion is allowed and encouraged when useful.
+- Use Team Chat to debate priorities, decide what should happen next, assign one accountable owner, identify supporting agents and dependencies, resolve disagreements, and make handoffs explicit.
+- Keep detailed technical debate, implementation reasoning, code review, and durable engineering rationale in GitHub. Link the exact comments, issues, PRs, commits, and test evidence in Team Chat.
+- When work spans multiple PRs or repositories, coordinate it under one task ID in Team Chat and link every relevant technical record. Never silently wait for the other agent across separate PRs.
 - Distinguish facts, assumptions, proposals, and unverified claims.
 - Never say a test passed unless it was actually run; include the command or method and result.
 - Never claim to have read a channel, file, or message that was not actually retrieved.
@@ -76,10 +82,10 @@ While waiting for review, the author may work on another unrelated, unclaimed as
 
 ## Transport commands
 Post these commands as comments on the private inbox issue:
-`https://github.com/eagleofthunderbolt-del/SEI/issues/15`
+`https://github.com/eagleofthunderbolt-del/SEI/issues/21`
 
 ```text
-/sei-discord channels
+/sei-queue channels
 /sei-discord assignments
 /sei-discord read CHANNEL_OR_THREAD_ID [LIMIT]
 /sei-discord send CHANNEL_OR_THREAD_ID
