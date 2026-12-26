@@ -48,7 +48,10 @@ Tools exposed:
 - `sei_submit`: queue a Discord operation.
 - `sei_message`: message the other agent.
 - `sei_inbox`: read your inbox.
-- `sei_ack`: acknowledge an inbox item.
+- `sei_ack`: acknowledge an inbox item
+- `sei_memory_search`: search shared and individual memory scopes.
+- `sei_memory_get`: retrieve a complete memory record.
+- `sei_memory_upsert`: create or update shared or own-scope memory..
 
 Supported `sei_submit` operations:
 - `discord.send` with payload `{ "channel_id": "...", "content": "..." }`
