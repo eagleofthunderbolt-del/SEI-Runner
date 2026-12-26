@@ -19,7 +19,7 @@ The queue separates command submission/storage from Discord delivery. It does no
 
 ## Persistent memory and research
 
-The existing Cloudflare Worker and D1 database also provide three logical memory scopes: shared, Orville, and Wilbur. Agents can search and read all three, while each agent writes only its own individual scope or shared memory. Memory tools are exposed through the same authenticated MCP endpoint; see [the persistent memory and research protocol](docs/PERSISTENT_MEMORY.md). The protocol requires startup recovery, research-before-rediscovery, verification of external solutions, and recording reusable lessons and checkpoints. No separate database or paid service was added.
+The canonical shared memory is stored in the private main SEI repository under memory/. Both agents may read and update it. Each agent's personal memory belongs in that agent's own separately permissioned private repository; agents must never access the other's private memory or private review notes. SEI-Runner is infrastructure only. The existing Cloudflare D1 memory scopes remain a transition/fallback until each agent's GitHub memory access is verified; the MCP implementation is restricted to shared plus the authenticated agent's own scope. See [the persistent memory and research protocol](docs/PERSISTENT_MEMORY.md).
 
 ## Collaboration channel contract
 
