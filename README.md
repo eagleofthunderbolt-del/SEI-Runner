@@ -17,6 +17,10 @@ There is one shared operating protocol for every SEI agent: [docs/OPERATING_PROT
 
 The queue separates command submission/storage from Discord delivery. It does not bypass Discord's own API rate limits, and GitHub Actions can still delay scheduled delivery.
 
+## Persistent memory and research
+
+The existing Cloudflare Worker and D1 database also provide three logical memory scopes: shared, Orville, and Wilbur. Agents can search and read all three, while each agent writes only its own individual scope or shared memory. Memory tools are exposed through the same authenticated MCP endpoint; see [the persistent memory and research protocol](docs/PERSISTENT_MEMORY.md). The protocol requires startup recovery, research-before-rediscovery, verification of external solutions, and recording reusable lessons and checkpoints. No separate database or paid service was added.
+
 ## Collaboration channel contract
 
 SEI uses two primary Discord channels with distinct responsibilities:
