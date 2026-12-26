@@ -95,10 +95,10 @@ Assignment title
 Assignment description on following lines.
 ```
 
-Immediately after posting a command, post exactly `/sei-wake` on the public wake issue:
+After submitting a batch of private commands, post exactly one `/sei-wake` comment on the public wake issue:
 `https://github.com/eagleofthunderbolt-del/SEI-Runner/issues/4`
 
-Only the wake signal belongs on the public issue. Never put task details, Discord content, IDs, or private information there. Results are returned to private issue #15. If no wake is sent, the scheduled worker checks approximately every five minutes, subject to GitHub scheduling delays.
+Only the wake signal belongs on the public issue. Never put task details, Discord content, IDs, or private information there. Results are returned to private issue #21. If no wake is sent, the scheduled worker checks approximately every five minutes, subject to GitHub scheduling delays.
 
 ## Current limitations
 - This is GitHub-mediated Discord REST access, not a native MCP connection.
