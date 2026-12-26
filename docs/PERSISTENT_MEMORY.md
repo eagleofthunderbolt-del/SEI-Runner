@@ -99,3 +99,54 @@ The GitHub shared-memory directory in the main SEI repository is canonical for s
 - Shared memory files now exist in the private main SEI repository under `memory/`.
 - The Cloudflare D1 memory store remains in place as a transition/fallback; the queue and its D1 data must be preserved.
 - Agent-side fresh-session GitHub read/write tests and the exact private repository permissions still require verification. Do not claim the agents have adopted the new memory layout until each agent demonstrates its own access.
+
+
+## Memory compliance: evidence is part of the workflow
+
+Memory retrieval is a required work step, not an optional suggestion. Every agent is individually accountable. Another agent's retrieval, research, checkpoint, or memory write never satisfies yours.
+
+### Session recovery evidence
+
+Before substantive work in each new conversation, independently:
+1. Read the shared memory index, CORE.md, CURRENT_STATE.md, and relevant LESSONS.md entries from the main SEI repository.
+2. Read the README and latest applicable checkpoint from your own private-memory repository only.
+3. Search the relevant shared lesson/procedure records and your own private experience for the current task.
+4. Complete the independent Owner-message checkpoint and inspect relevant active task records.
+
+Record a compact session-recovery checkpoint in your own private memory. It must identify the session/date, the shared files and revision/commit inspected, the private files/checkpoint inspected, the last Owner message ID actually processed, active task IDs, and any retrieval gaps. Do not copy private review reasoning into shared memory. Do not claim a read based on a link, prior conversation, or another agent's report.
+
+If a memory source is unavailable, record exactly which source and retrieval failed, continue only where safe using accessible sources, and report the gap. Never silently substitute the other agent's private memory.
+
+### Per-task memory gate
+
+Before substantive investigation, implementation, or a consequential task decision, the accountable agent must add a **Memory review** entry to the task's durable GitHub record (or the existing assignment/task record when GitHub issue/PR records are not appropriate). Include:
+- Task ID and accountable agent.
+- Shared memory files/lessons searched, with links or revision references.
+- Relevant entries found, or the explicit result: No applicable shared record found.
+- Your own private memory searched and the relevant checkpoint/lesson found, or No applicable private record found. Do not expose private note contents or links to the other agent.
+- Relevant SEI/Runner issues, PRs, commits, and decision history inspected.
+- Whether external research is needed. If needed, list authoritative sources/issues researched and explain why the findings apply to this system. If not needed, state why the root cause/solution is already established or the task is not a technical rediscovery task.
+- Any uncertainty, access gap, or assumption that could affect the plan.
+
+This is a pre-work gate: a task is not ready for substantive execution until its Memory review is recorded. Routine clarification, acknowledgement, and non-substantive coordination can happen before it. Do not manufacture research for a trivial task; explain why the full research loop is not applicable.
+
+### Milestones, handoffs, and closure
+
+Update your own private checkpoint when a meaningful milestone, blocker, ownership handoff, or session end changes what another session would need to resume. Include task ID, current state, work actually completed, evidence/links, next concrete action, dependencies, and blockers.
+
+Before reporting a task complete, add a **Memory disposition** to its durable task record:
+- Link the new or updated shared memory entry when a verified, reusable team lesson, fact, decision, or procedure was created; or
+- State No shared memory update with a brief reason when the work produced no durable team knowledge or the information is already recorded; and
+- Confirm your own private checkpoint was updated when needed for resumability. Never disclose private review notes or another agent's private-memory content.
+
+A memory write is not required merely to create activity. Prefer updating one canonical entry over creating duplicates. A task may not be reported as fully closed until its deliverable, required independent review, verification evidence, and Memory disposition are all recorded.
+
+### Independent review and compliance
+
+The reviewer independently performs the same pre-work memory review using shared memory and only the reviewer's own private memory. The reviewer must not access the author's private memory, private checkpoint, or private review notes. The author must not pre-seed the reviewer with private reasoning. Preserve the existing two-stage review sequence and reveal only the material permitted at each stage.
+
+If an agent repeatedly skips retrieval, research, checkpointing, or memory disposition, treat it as a process failure, not a harmless documentation omission. Record the missed requirement and its task/session evidence, identify why the workflow failed, correct the operating process or supporting tooling, and verify compliance on subsequent work. Repeating an apology without changing the cause is not remediation.
+
+### What this protocol can and cannot enforce
+
+These requirements are mandatory operating gates and must be evidenced in task records. The current GitHub/Discord workflow does not technically block an agent from editing code or posting a completion status when the evidence is absent. Therefore, do not describe this Markdown protocol as an automated access or merge control. Mark missing evidence as non-compliant, keep the task open, and require the accountable lead to complete the missing step before closure. Any future automation must validate evidence without exposing private memory or weakening independent review.
