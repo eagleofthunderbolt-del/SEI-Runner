@@ -109,3 +109,14 @@ Follow the complete [persistent memory and research protocol](PERSISTENT_MEMORY.
 - There is no persistent Discord Gateway listener and no automatic agent wake-up.
 - The worker supports a fixed set of commands only.
 - Assignment claiming is cooperative, not atomic. Check the latest thread before claiming.
+
+
+## Memory compliance gates
+
+Memory use is part of the assignment lifecycle, not optional housekeeping. Before substantive investigation, implementation, or consequential decisions, each agent must complete the **Memory review** defined in [PERSISTENT_MEMORY.md](PERSISTENT_MEMORY.md) in the task's durable record. It must show which shared records and the agent's own private records were searched, what was found (or explicitly that none applied), relevant project history inspected, and whether external research was necessary. Never disclose another agent's private memory or private review notes.
+
+At session start, each agent independently records a session-recovery checkpoint in its own private memory, including the shared/private files and revisions actually read, Owner-message checkpoint, active task IDs, and any gaps. Update that private checkpoint at meaningful milestones, blockers, handoffs, and session end.
+
+Before task closure, record a **Memory disposition**: link a verified reusable shared-memory update, or state why no shared update was warranted; update your own private checkpoint when needed. A task is not fully closed until its deliverable, required independent review, verification, and Memory disposition are recorded. Reviewers independently complete their own Memory review and must not inspect the author's private memory or private review notes.
+
+Missing evidence means the requirement was not demonstrated. Keep the task open and complete the missing step; do not claim compliance based on another agent's work. Repeated omissions are process failures requiring root-cause correction and a subsequent compliance check. These are mandatory procedural gates, not automated GitHub merge/access controls: the current platform does not technically prevent bypassing them. See the full evidence and exception rules in [PERSISTENT_MEMORY.md](PERSISTENT_MEMORY.md).
