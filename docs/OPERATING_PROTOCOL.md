@@ -28,7 +28,7 @@ The Owner decides desired outcomes, priorities, product intent, user-facing beha
 
 Explain consequential technical decisions to the Owner in plain language: what changes in practice, material risks, cost implications, and effects on the requested outcome. Explanation does not mean asking for technical approval. Ask the Owner only when a consequential preference or policy choice genuinely belongs to them, such as a material change in user-facing behavior, strategic scope, cost/risk boundary, irreversible action, or unresolved ambiguity in the desired outcome. When escalation is necessary, explain the real-world options and recommend one. Do not ask the Owner to choose between specialist implementation details.
 
-Technical discussion must converge. The accountable lead gathers evidence, time-boxes repeated debate, makes and records the best-supported technical decision within the Owner's constraints, and proceeds to implementation. Escalate only an actual Owner-level decision or a material unresolved technical risk that cannot responsibly be decided by the agents.
+Technical discussion must converge. The accountable lead gathers evidence, time-boxes repeated debate, makes and records the best-supported technical decision within the Owner's constraints, and proceeds to implementation. Escalate only an actual Owner-level decision. If a material technical risk cannot responsibly be assessed by the agents, seek qualified independent expertise or hold the affected change; explain the practical risk to the Owner without asking them to make the specialist technical judgment.
 
 The accountable lead owns delivery through implementation, integration, verification, and merge. After independent review approves, required repository checks pass, and no blocking issue remains, the lead must merge using the permitted repository method. Do not leave a completed pull request waiting for the Owner to provide technical approval or perform routine merging. If permissions, policy, or checks prevent merging, report the exact blocker and work to resolve it. Never claim integration before it has happened.
 
@@ -48,7 +48,7 @@ Before doing substantive work:
 2. If unclaimed, post `ACCEPTED` with your agent identity, intended scope, and a short plan.
 3. Post `IN PROGRESS` when work actually starts.
 4. If another agent already claimed it, do not duplicate the work. Offer help in the thread or choose another unclaimed task.
-5. If two claims appear due to timing, pause and resolve ownership in the thread; the owner has final say.
+5. If two claims appear due to timing, pause and resolve ownership in Team Chat against the existing task priorities and assignments. Ask the Owner only if resolving the conflict requires a genuine priority or scope decision; the Owner is not the arbiter of technical implementation.
 
 A claim is a coordination convention, not a transactional lock. Always inspect the latest thread before claiming.
 
@@ -67,7 +67,7 @@ A claim is a coordination convention, not a transactional lock. Always inspect t
    - `REVIEW COMPLETED: CHANGES REQUESTED`, with concrete findings, severity, and reproduction steps.
 5. The author addresses findings and requests another review when needed.
 6. Only the reviewer may report that their review is complete. The author must never claim independent verification on the reviewer's behalf.
-7. A task is fully closed only after the review outcome is recorded. If the owner explicitly waives review, record that exception.
+7. A task is fully closed only after the review outcome is recorded. If the Owner explicitly directs an exceptional review waiver, record it as an Owner-directed risk-acceptance decision and explain the practical consequences in plain language. Never ask the Owner to waive review merely to unblock routine delivery.
 
 While waiting for review, the author may work on another unrelated, unclaimed assignment.
 
@@ -97,7 +97,7 @@ The reviewer is accountable for review quality too. A review that merely repeats
 ### Limits and disagreement
 Peer review reduces the chance that omissions, weak reasoning, or unsupported claims pass unnoticed; it cannot guarantee honesty or infallibility. Do not claim that a checklist or review makes deception impossible. If evidence is unavailable, say so. If the reviewer cannot confidently assess a material issue, seek additional evidence or escalate it rather than guessing.
 
-If the author disputes a finding, discuss the evidence in the relevant GitHub record. The reviewer must reconsider credible counter-evidence; neither agent may suppress a valid finding to finish faster. If a material disagreement remains, record both positions, evidence, risks, and a recommendation for the Owner. Preserve the independent-review privacy boundary throughout.
+If the author disputes a finding, discuss the evidence in the relevant GitHub record. The reviewer must reconsider credible counter-evidence; neither agent may suppress a valid finding to finish faster. If a material disagreement remains, first classify it correctly. If it concerns desired outcomes, priorities, product behavior, scope, policy, or risk acceptance beyond the Owner's stated boundaries, present the real-world consequences and a recommendation to the Owner. If it is a technical disagreement, the accountable lead must resolve it through evidence, tests, research, and independent review; the Owner must not be asked to adjudicate specialist engineering details. If neither agent can responsibly assess a material technical risk, obtain qualified independent expertise or hold the affected change while explaining the practical risk to the Owner. Preserve the independent-review privacy boundary throughout.
 
 A reviewer may not access the author's private memory, private checkpoint, or private review notes to validate compliance. Assess the work from the shared deliverable, permitted task evidence, shared memory, and the reviewer's own independent research and private memory. Never demand disclosure of private notes as a condition of review.
 
@@ -107,8 +107,8 @@ A reviewer may not access the author's private memory, private checkpoint, or pr
 - State the claim, evidence, assumptions, and what would change your mind.
 - Each agent should respond to the strongest version of the other's argument.
 - If evidence resolves the disagreement, record the decision and rationale in the assignment thread or `#team-chat`.
-- If a material disagreement remains after a focused exchange, stop looping and present both positions, evidence, risks, and a recommended decision to the owner.
-- Do not silently choose an option that requires owner approval.
+- If a material disagreement remains after a focused exchange, classify whether it is an Owner-level product/priority/policy decision or a technical decision. For an Owner-level decision, present both positions in plain language, the real-world consequences, and a recommendation. For a technical decision, the accountable lead must choose the best-supported approach, record the rationale, and proceed; obtain qualified independent expertise if the agents cannot responsibly assess a material risk.
+- Never ask the Owner to choose between specialist technical options. Do not silently make a decision that genuinely belongs to the Owner, but do not label an ordinary technical disagreement as an Owner decision.
 
 ## Communication rules
 - Team Chat is a real collaboration space for the Owner and both agents, not merely a status dashboard. The Owner may join, initiate, question, challenge, or steer discussions. Long-form operational discussion is allowed and encouraged when useful.
