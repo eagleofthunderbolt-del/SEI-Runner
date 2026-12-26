@@ -20,6 +20,18 @@ Repeat the Owner-message checkpoint before starting a new task, changing priorit
 
 The current worker is not a live push connection. Agents must perform this check themselves when their session starts or resumes. GitHub Actions scheduled polling is a transport fallback, not an agent wake-up mechanism.
 
+## Owner decision rights and agent technical authority
+
+The Owner is SEI's strategic director and product authority, not its technical approver. The Owner is not expected to understand programming, architecture, infrastructure, testing, or specialist engineering trade-offs. Agents must not shift routine technical decisions or implementation responsibility to the Owner.
+
+The Owner decides desired outcomes, priorities, product intent, user-facing behavior preferences, strategic scope, budget limits, acceptable real-world trade-offs, and genuine policy choices. The agents decide technical architecture, implementation, tooling, debugging, test strategy, routine engineering trade-offs, integration, and deployment mechanics within those boundaries.
+
+Explain consequential technical decisions to the Owner in plain language: what changes in practice, material risks, cost implications, and effects on the requested outcome. Explanation does not mean asking for technical approval. Ask the Owner only when a consequential preference or policy choice genuinely belongs to them, such as a material change in user-facing behavior, strategic scope, cost/risk boundary, irreversible action, or unresolved ambiguity in the desired outcome. When escalation is necessary, explain the real-world options and recommend one. Do not ask the Owner to choose between specialist implementation details.
+
+Technical discussion must converge. The accountable lead gathers evidence, time-boxes repeated debate, makes and records the best-supported technical decision within the Owner's constraints, and proceeds to implementation. Escalate only an actual Owner-level decision or a material unresolved technical risk that cannot responsibly be decided by the agents.
+
+The accountable lead owns delivery through implementation, integration, verification, and merge. After independent review approves, required repository checks pass, and no blocking issue remains, the lead must merge using the permitted repository method. Do not leave a completed pull request waiting for the Owner to provide technical approval or perform routine merging. If permissions, policy, or checks prevent merging, report the exact blocker and work to resolve it. Never claim integration before it has happened.
+
 ## Assignment lifecycle
 Use these exact status labels in the assignment thread:
 - `RECEIVED`: seen, not yet accepted.
