@@ -21,7 +21,7 @@ async function memorySearch(db, agent, args) {
   const scope = args.scope || "all";
   const scopes = scope === "all" ? ["shared","orville","wilbur"] : scope === "own" ? ["shared",ownScope(agent)] : [scope];
   if (!scopes.every(x => ["shared","orville","wilbur"].includes(x))) throw new Error("Invalid memory scope.");
-  const terms = [...new Set(query.toLowerCase().split(/\\s+/).filter(x => x.length > 1))].slice(0,8);
+  const terms = [...new Set(query.toLowerCase().split(/\s+/).filter(x => x.length > 1))].slice(0,8);
   const where = [];
   const params = [];
   where.push("scope IN (" + scopes.map(() => "?").join(",") + ")");
@@ -79,7 +79,7 @@ export default { async fetch(request, env) {
   const path = new URL(request.url).pathname;
   if (request.method === "OPTIONS") return new Response(null,{status:204,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"POST,GET,OPTIONS","access-control-allow-headers":"authorization,content-type"}});
   if (path === "/health") return json({ok:true,service:"SEI queue and persistent memory"});
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i,"");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i,"");
   const agent = token === env.ORVILLE_TOKEN ? "orville" : token === env.WILBUR_TOKEN ? "wilbur" : token === env.RUNNER_TOKEN ? "runner" : null;
   if (!agent) return json({error:"Unauthorized"},401);
   let body = {};
