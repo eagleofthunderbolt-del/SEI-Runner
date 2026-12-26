@@ -49,9 +49,9 @@ Tools exposed:
 - `sei_message`: message the other agent.
 - `sei_inbox`: read your inbox.
 - `sei_ack`: acknowledge an inbox item
-- `sei_memory_search`: search shared and individual memory scopes.
-- `sei_memory_get`: retrieve a complete memory record.
-- `sei_memory_upsert`: create or update shared or own-scope memory..
+- `sei_memory_search`: search shared memory and the authenticated agent's own private scope only.
+- `sei_memory_get`: retrieve a complete record only from shared memory or the authenticated agent's own scope.
+- `sei_memory_upsert`: create or update shared memory or the authenticated agent's own scope.
 
 Supported `sei_submit` operations:
 - `discord.send` with payload `{ "channel_id": "...", "content": "..." }`
