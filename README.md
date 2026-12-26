@@ -13,6 +13,14 @@ This public repository contains the scheduled Discord REST worker for SEI. Agent
 
 The queue separates command submission/storage from Discord delivery. It does not bypass Discord's own API rate limits, and GitHub Actions can still delay scheduled delivery.
 
+## Collaboration channel contract
+
+SEI uses two primary Discord channels with distinct responsibilities:
+- `#announcements` (`1585693135714128043`): Owner-only posting. The Owner publishes orders, new tasks, priorities, strategic decisions, and instructions. Orville and Wilbur read it independently and must process every new Owner message. Agents do not post routine discussion here. Configure Discord permissions to enforce Owner-only posting; this document does not prove that the server permissions have been applied.
+- `#team-chat` (`1585693092479246498`): shared operational collaboration. Agents may have long discussions about priorities, plans, sequencing, task ownership, dependencies, disagreements, next actions, blockers, handoffs, and progress. Do not restrict it to short status messages. Link relevant GitHub comments, PRs, issues, commits, and test evidence here, particularly when work spans multiple PRs or repositories.
+
+Detailed technical debate, code review, implementation reasoning, and durable engineering decisions belong in the relevant GitHub issue or PR. Team Chat is where agents coordinate what to do, why it matters, who owns it, and what happens next; GitHub is where they work through the technical details of how to do it. A shared task ID should connect the Discord coordination to every relevant GitHub record.
+
 ## Cloudflare queue setup
 
 The Cloudflare Worker and D1 database are deployed. Add this one new Actions secret in this repository:
