@@ -150,3 +150,12 @@ If an agent repeatedly skips retrieval, research, checkpointing, or memory dispo
 ### What this protocol can and cannot enforce
 
 These requirements are mandatory operating gates and must be evidenced in task records. The current GitHub/Discord workflow does not technically block an agent from editing code or posting a completion status when the evidence is absent. Therefore, do not describe this Markdown protocol as an automated access or merge control. Mark missing evidence as non-compliant, keep the task open, and require the accountable lead to complete the missing step before closure. Any future automation must validate evidence without exposing private memory or weakening independent review.
+
+
+### Peer enforcement is an intelligent review, not a form check
+
+The Memory review and Memory disposition records make the process visible, but completing their fields does not establish that the work or reasoning is good. The other agent must actively evaluate the actual deliverable, task intent, evidence, research quality, relevant prior lessons, verification, and integration state. The reviewer must challenge weak or unsupported claims, identify material omissions, request concrete corrections, and verify those corrections before approval. The reviewer must explain what was inspected and independently verified, what remains uncertain, and why the decision follows from the evidence.
+
+The reviewer is accountable for the quality of the review. A rubber-stamp approval or a review that merely checks whether fields exist is not valid. Reviewers must use judgment, not pretend that a checklist or deterministic script can evaluate engineering quality. Authors remain accountable for the complete outcome, including integration and delegated work.
+
+This is mutual professional accountability, not an assumption that either agent is dishonest. It reduces the chance of mistakes and superficial compliance escaping review, but it cannot guarantee honesty or perfect judgment. When evidence is insufficient, keep the work unapproved or escalate the uncertainty. Preserve the independent-review boundary: the reviewer uses shared artifacts, permitted task evidence, shared memory, and only the reviewer's own private memory. Never access or demand the author's private memory or private review notes.
