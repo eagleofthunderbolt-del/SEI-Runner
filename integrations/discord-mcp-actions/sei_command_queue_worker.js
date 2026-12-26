@@ -27,7 +27,7 @@ async function memorySearch(db, agent, args) {
   where.push("scope IN (" + scopes.map(() => "?").join(",") + ")");
   params.push(...scopes);
   if (args.kind) { if (!memoryKinds.includes(args.kind)) throw new Error("Invalid memory kind."); where.push("kind = ?"); params.push(args.kind); }
-  if (args.status) { if (!memoryStatuses.includes(args.status)) throw new Error("Invalid memory status."); where.push("status = ?"); params.push(args.status); }
+  if (args.status) { if (!memoryStatuses.includes(args.status)) throw new Error("Invalid memory status."); where.push("status = ?"); params.push(args.status); } else { where.push("status IN ('verified','proposed')"); }
   const matches = terms.map(() => "(lower(title) LIKE ? OR lower(content) LIKE ? OR lower(tags) LIKE ?)");
   where.push("(" + matches.join(" OR ") + ")");
   for (const term of terms) { const p = "%" + term + "%"; params.push(p,p,p); }
