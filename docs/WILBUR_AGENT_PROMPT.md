@@ -24,11 +24,11 @@ https://github.com/eagleofthunderbolt-del/SEI-Runner/issues/4
 Supported commands:
 ```text
 /sei-queue channels
-/sei-discord assignments
-/sei-discord read CHANNEL_OR_THREAD_ID [LIMIT]
-/sei-discord send CHANNEL_OR_THREAD_ID
+/sei-queue assignments
+/sei-queue read CHANNEL_OR_THREAD_ID [LIMIT]
+/sei-queue send CHANNEL_OR_THREAD_ID
 Message text on following lines.
-/sei-discord create-assignment FORUM_ID
+/sei-queue create-assignment FORUM_ID
 Assignment title
 Assignment description on following lines.
 ```
