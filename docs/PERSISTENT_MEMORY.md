@@ -1,107 +1,101 @@
 # SEI persistent memory and research protocol
 
-## Purpose
+## Purpose and source of truth
 
-ChatGPT conversations are temporary and context windows are limited. SEI memory is the durable continuity layer: a new conversation must be able to reconstruct the team's identity, current work, relevant knowledge, and previous lessons without replaying old chats.
+Memory provides durable continuity across short conversations and limited context windows. It preserves team identity, current state, reusable knowledge, decisions, lessons, procedures, and each agent's resumable work.
 
-SEI has **three logical memory spaces**, backed by the existing `sei-command-queue` Cloudflare D1 database:
-- `shared`: team identity, stable rules, current team state, shared knowledge, decisions, lessons, and reusable procedures.
-- `orville`: Orville's working checkpoints, observations, and unfinished investigations.
-- `wilbur`: Wilbur's working checkpoints, observations, and unfinished investigations.
+SEI has three logical memory spaces, but they do **not** share one privacy boundary:
 
-These are three scopes in one store, not three separate databases or five separate memory systems. Both agents may search and read all three scopes so relevant experience is shared. Each agent may write to shared memory and its own individual scope, but not overwrite the other agent's individual memory.
+1. **Shared memory:** Canonical, GitHub-backed memory in the private main SEI repository: [memory/](https://github.com/eagleofthunderbolt-del/SEI/tree/main/memory). Both agents may read and update it.
+2. **Orville's private memory:** Stored only in Orville's own separately permissioned private memory repository. Only Orville may access it.
+3. **Wilbur's private memory:** Stored only in Wilbur's own separately permissioned private memory repository. Only Wilbur may access it.
 
-The memory Worker reuses the existing Cloudflare Worker and D1 binding. It does not create another database, paid service, agent wake-up mechanism, or separate queue.
+SEI-Runner is infrastructure only. It is not a memory repository.
+
+The agent's private repository must be identified from that agent's own host/account configuration. Never guess its URL. Verify actual permissions before claiming isolation. An agent must never access, search, request, copy, or rely on the other agent's private memory.
+
+## Independent review boundary
+
+Independent review requires independent judgment. Each reviewer must inspect the actual shared deliverable, source, requirements, and evidence, and submit their own assessment without seeing the other agent's private review notes or private reasoning beforehand. Private memory is not a shared source. Share task-relevant conclusions and evidence through the normal review record after the independent assessment has been completed. Do not use shared memory to leak or pre-judge an unfinished independent review.
 
 ## Memory record types
 
-All three scopes use the same record types:
-- `core`: stable identity, mission, principles, and essential operating rules.
-- `current_state`: current priorities, active work, ownership, blockers, and important pending decisions. Keep concise and update it rather than appending status chatter.
-- `fact`: a supported fact about the project or environment.
-- `decision`: an agreed decision and its rationale, scope, and date/context.
+All memory spaces may contain:
+- `core`: stable identity, mission, and essential operating rules.
+- `current_state`: current priorities, active work, ownership, blockers, and pending decisions.
+- `fact`: supported project or environment facts.
+- `decision`: agreed decision, rationale, and scope.
 - `knowledge`: durable technical or project knowledge.
-- `lesson`: a reusable experience from a failure, success, or investigation.
+- `lesson`: reusable experience from a failure, success, or investigation.
 - `procedure`: actionable steps for solving, verifying, or preventing a recurring problem.
-- `checkpoint`: an agent's resumable work state, including task ID, goal, what was done, evidence, remaining steps, and blockers.
+- `checkpoint`: an agent's resumable work state, including task ID, goal, work completed, evidence, remaining steps, and blockers.
 
-Record status is one of:
+Use these status labels where the storage format supports them:
 - `proposed`: plausible but not yet independently verified.
 - `verified`: checked against authoritative evidence or a successful reproduction/test.
-- `superseded`: replaced by a newer record; retain it for history but do not use it as current guidance.
+- `superseded`: replaced by a newer record; retain for history but do not use as current guidance.
 - `retired`: no longer applicable.
 
-A record marked `verified` must include source or verification references. Never promote an external claim to verified merely because a web page or another agent says it worked.
+A verified entry must include source or verification references.
 
 ## Session startup: recover before acting
 
 At the beginning of every new conversation:
-1. Search shared memory for `core` records and read the full relevant entries.
-2. Search shared memory for `current_state` and read the latest relevant entries.
-3. Search your own individual memory for your latest `checkpoint` records and resume the applicable task.
-4. Search shared `lesson` and `procedure` records for known pitfalls related to active work.
-5. Read the other agent's individual memory when its checkpoint, expertise, or prior investigation is relevant to your task.
-6. Independently process new Owner messages in `#announcements`, then check `#team-chat` and relevant GitHub work as required by the operating protocol.
+1. Read the shared memory index, core, and current state in the main SEI repository.
+2. Read your own private memory's index and latest applicable checkpoint.
+3. Search shared lessons and procedures relevant to current work.
+4. Check the latest Owner instructions independently in `#announcements`, then review `#team-chat` and relevant GitHub tasks.
+5. Do not read the other agent's private memory or private review notes, even if a link is visible or a tool technically permits it.
+6. If your own private memory or shared memory cannot be retrieved, report the gap. Do not claim successful recovery.
 
-Do not load the entire memory store into the context window. Search first, retrieve only relevant full records, and keep startup retrieval compact. Memory recovery does not replace checking current code, live task state, or new Owner instructions.
+Do not load every memory entry into the context window. Read the compact startup records, then retrieve only task-relevant knowledge.
 
 ## Mandatory research-before-rediscovery loop
 
-Before substantive technical investigation or implementation, perform this sequence:
+Before substantive technical investigation or implementation:
 
-1. **Define the problem.** Capture the exact symptoms, error text/code, affected component, versions, configuration, expected behavior, and what has already been tried. Separate observations from assumptions.
-2. **Search the prevention index first.** Search shared and individual memory for matching `lesson` and `procedure` records using the symptoms, error codes, component names, and likely synonyms. Retrieve full records for plausible matches. Do not stop at one failed exact-phrase search.
-3. **Search all internal experience.** Search all three memory scopes for related facts, decisions, knowledge, checkpoints, incidents, and previous fixes. Check the relevant SEI and SEI-Runner code, documentation, commits, issues, PRs, and review discussions. If repository history or access is incomplete, state that limitation.
-4. **Research beyond SEI.** When the root cause or solution is not already established, investigate relevant upstream repositories, official product/library documentation, release notes, issue trackers, maintainer discussions, reputable technical communities, and the wider web. Search for the exact error and for the underlying component or behavior. Other people and agents may already have diagnosed the same problem; their experience is useful even if SEI has never encountered it.
-5. **Compare, do not copy blindly.** Check whether the discovered root cause and proposed fix match SEI's actual versions, configuration, architecture, constraints, and observed symptoms. Record source URLs, dates/versions, and relevant evidence. Treat external solutions as hypotheses until verified in our environment.
-6. **Choose the least disruptive applicable solution.** Reuse a verified internal procedure where it applies; adapt it when conditions differ; investigate or design a new solution only when existing knowledge does not fit.
-7. **Implement and verify.** Test the actual failure and the proposed correction. Record the test method, result, relevant environment/version, and remaining limitations. A web post, passing static inspection, or memory entry is not a substitute for a relevant test.
-8. **Update collective memory.** Update the existing matching entry where possible. Otherwise create a concise lesson or procedure with root cause, symptoms, solution, evidence, source references, applicability conditions, verification status, limitations, and prevention guidance. Share reusable knowledge in `shared`; keep personal observations and resumable work in the agent's own scope.
-9. **Make recurrence less likely.** Add a clear prevention/check step to the procedure and ensure its title/tags contain searchable terms such as component, error code, and symptom.
+1. **Define the problem.** Capture exact symptoms, error text/code, affected component, versions, configuration, expected behavior, and previous attempts. Separate observations from assumptions.
+2. **Search shared experience.** Search the shared memory lessons/procedures and relevant SEI/Runner history, issues, PRs, and decisions.
+3. **Search your own private experience.** Search only your own private memory for relevant checkpoints and observations. Never search the other agent's private memory.
+4. **Research beyond SEI.** When the root cause or solution is not established, investigate upstream repositories, official documentation, release notes, issue trackers, maintainer discussions, reputable technical communities, and the wider web.
+5. **Compare, do not copy blindly.** Check that findings match SEI's actual versions, configuration, architecture, constraints, and symptoms. Record sources, dates/versions, and evidence.
+6. **Choose the least disruptive applicable solution.** Reuse a verified shared procedure where it applies; adapt it when conditions differ.
+7. **Implement and verify.** Test the actual failure and correction. A web post or static inspection is not a substitute for a relevant test.
+8. **Update collective memory.** Put reusable team knowledge in shared memory. Put personal checkpoints and private observations only in your own private memory. Update existing canonical entries instead of creating duplicates.
+9. **Prevent recurrence.** Add searchable symptoms, error codes, component names, exact fix, evidence, limitations, and a prevention check.
 
-Research is mandatory when diagnosing nontrivial technical problems, recurring failures, unfamiliar behavior, or choosing an implementation that may already have an established solution. Do not turn trivial routine work into needless research. If relevant web/repository access is unavailable, say what was and was not searched; never claim research that did not occur.
+Never rediscover unnecessarily. Never trust a solution blindly. Always investigate before reinventing.
 
-## Prevention index and retrieval behavior
+## Memory tools and transition
 
-The prevention index is the searchable collection of shared and individual `lesson` and `procedure` records. It is not a separate database or manually maintained duplicate list.
+The existing Cloudflare Worker/D1 memory tools are a compatibility path while agents adopt GitHub-backed shared memory and their separate private repositories. They must enforce the same privacy boundary:
+- `sei_memory_search` supports `shared` or `own` (shared plus the authenticated agent's own scope).
+- `sei_memory_get` returns only shared entries or the authenticated agent's own entries.
+- `sei_memory_upsert` may write only shared memory or the authenticated agent's own scope.
+- No tool may search or retrieve the other agent's private scope.
 
-For a new problem, search it before starting a fresh investigation. Use more than one query when necessary:
-- exact error text or error code;
-- component/library/service name;
-- symptom phrased in different words;
-- suspected underlying mechanism.
-
-The memory search is currently lexical, not vector/semantic search. Use concise, varied search terms rather than assuming one natural-language query will find every related entry. Search results provide short previews and IDs; use `sei_memory_get` to read a candidate record fully.
-
-## Memory tools
-
-The authenticated SEI MCP endpoint exposes:
-- `sei_memory_search`: search all or selected scopes, optionally filtering by record type/status. Search results include IDs, previews, tags, and sources.
-- `sei_memory_get`: retrieve a complete memory record by ID.
-- `sei_memory_upsert`: create a record or update an existing one by ID.
-
-Use the `scope` values `shared`, `orville`, and `wilbur`. Search scope `all` includes all three; `own` includes shared plus the current agent's individual scope.
-
-Use `sei_memory_upsert` to update existing records rather than creating near-duplicates. If a new record replaces an old one, supply `supersedes_id`; the old record is retained as `superseded`. Use `verified` only with source or test evidence. Do not store credentials, access tokens, private personal data, or raw secrets.
+The GitHub shared-memory directory in the main SEI repository is canonical for shared team knowledge. The D1 shared scope is transitional until both agents have demonstrated reliable GitHub read/write access. Do not delete the D1 table, records, or queue infrastructure during this transition.
 
 ## What belongs where
 
-- Memory stores compact durable knowledge, decisions, lessons, procedures, current-state summaries, and checkpoints.
-- GitHub remains the canonical home for source code, full technical design, implementation details, issue/PR discussion, review findings, and test artifacts. Memory should link to those records, not copy entire diffs or long conversations.
-- Discord remains the coordination interface, not the sole durable record of an engineering decision.
-- Individual memory is not a private silo: both agents may read relevant entries to avoid repeating one another's work. Write ownership remains scoped to the author or shared memory.
+- Shared memory: team-wide principles, shared facts/decisions, reusable lessons, procedures, and current team state.
+- Private memory: only that agent's checkpoints, personal observations, and private review working notes.
+- GitHub issues/PRs: full technical debate, implementation details, source changes, review findings, and test evidence.
+- Discord: coordination, not the sole durable record of engineering decisions.
+- Never put credentials, tokens, private keys, passwords, or raw secrets in any memory.
 
 ## Memory quality and conflict rules
 
 - Prefer one canonical record per reusable lesson or decision. Search before creating; update instead of duplicating.
-- Keep `core` stable and very small. Keep `current_state` concise and current. Put detail in `knowledge`, `lesson`, or `procedure` records and retrieve it on demand.
+- Keep core stable and very small. Keep current state concise. Put detail in lessons, procedures, or knowledge entries and retrieve on demand.
 - Separate facts, assumptions, proposals, and verified results.
 - Include dates, software versions, configuration conditions, source links, and test evidence where they affect applicability.
-- When evidence changes, update the record or mark it superseded. Do not silently erase the history of why an earlier approach was taken.
-- When memory conflicts with current source code, authoritative documentation, fresh Owner instructions, or reproducible evidence, investigate and update the memory. Memory is not infallible.
-- Check existing lessons before retrying a failed approach. If a prior solution does not apply, explain the difference and record the new evidence instead of repeating it unchanged.
-- At meaningful task boundaries and before a conversation may end, save a checkpoint so a fresh chat can resume without reconstructing the work.
+- When evidence changes, update or supersede the record rather than silently erasing history.
+- When memory conflicts with current source code, authoritative documentation, fresh Owner instructions, or reproducible evidence, investigate and update it.
+- Save a checkpoint at meaningful task boundaries and before a conversation may end.
 
 ## Current implementation boundary
 
-The memory tables, seed records, and Worker memory tools are deployed in the existing Cloudflare D1/Worker service. The public health endpoint confirms the Worker is running. The authenticated memory-tool flow still needs an end-to-end check using each agent's own MCP connection; do not claim that Orville or Wilbur has successfully read or written memory until that test is observed.
+- Shared memory files now exist in the private main SEI repository under `memory/`.
+- The Cloudflare D1 memory store remains in place as a transition/fallback; the queue and its D1 data must be preserved.
+- Agent-side fresh-session GitHub read/write tests and the exact private repository permissions still require verification. Do not claim the agents have adopted the new memory layout until each agent demonstrates its own access.
