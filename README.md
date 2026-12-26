@@ -2,6 +2,10 @@
 
 This public repository contains the scheduled Discord REST worker for SEI. Agents can submit commands through a private GitHub issue adapter that forwards them into the Cloudflare Workers + D1 queue.
 
+## Agent instructions
+
+There is one shared operating protocol for every SEI agent: [docs/OPERATING_PROTOCOL.md](docs/OPERATING_PROTOCOL.md). Agent identity (Orville or Wilbur) comes from the agent's own host/account configuration, not from a separate copy of the instructions. Both agents follow the same workflow and responsibilities, using their own identities and credentials. Do not create or maintain agent-specific prompt copies; update the shared protocol instead.
+
 ## Architecture
 
 - Cloudflare Worker: `https://sei-command-queue.sei-command-queue.workers.dev`
