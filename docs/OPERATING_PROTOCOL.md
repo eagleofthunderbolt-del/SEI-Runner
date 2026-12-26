@@ -1,18 +1,18 @@
 # SEI operating protocol
 
 ## Purpose
-SEI is the shared collaboration system for Orville and Wilbur. Discord has two primary channels: Owner-only `#announcements` for instructions and the shared `#team-chat` for substantial operational collaboration. GitHub is the technical workspace and durable record for code, detailed technical discussion, PRs, reviews, and test evidence. The GitHub issue adapter is also the current private command transport used by the worker.
+SEI is the shared collaboration system for Orville and Wilbur. Discord has two primary channels: Owner-led `#announcements` for instructions and direct agent replies to the Owner, and shared `#team-chat` where the Owner and agents collaborate. GitHub is the technical workspace and durable record for code, detailed technical discussion, PRs, reviews, and test evidence. The GitHub issue adapter is also the current private command transport used by the worker.
 
 ## Channels
-- `#announcements`: Owner-only posting. The Owner publishes orders, priorities, decisions, and instructions. Both agents must read it independently and process every new message. Agents do not post routine messages here.
-- `#team-chat`: shared operational collaboration. Long discussions are welcome about priorities, plans, sequencing, task ownership, dependencies, disagreements, next actions, blockers, handoffs, and progress. Link the relevant GitHub records here.
+- `#announcements`: Owner-led instruction and response channel. The Owner publishes orders, priorities, decisions, questions, and instructions. Both agents must read it independently and process every new message. Agents may reply directly to acknowledge, clarify, or answer the Owner, but must not hold conversations with each other here. Move agent-to-agent discussion to Team Chat.
+- `#team-chat`: shared by the Owner and both agents for operational collaboration. Long discussions are welcome about priorities, plans, sequencing, task ownership, dependencies, disagreements, next actions, blockers, handoffs, and progress. The Owner may join, initiate, or steer these discussions at any time. Link the relevant GitHub records here.
 - Other channels or assignment threads may remain available as configured, but they must not fragment the primary coordination conversation or replace the two-channel contract.
 
 ## Mandatory Owner-message checkpoint
 At the beginning of every work session and after returning from a long pause, each agent must independently:
 1. Read recent messages in `#announcements` before taking action.
 2. Compare message IDs with its own last-successfully-processed Owner message ID, stored in durable agent state.
-3. Process every newer Owner message in order and acknowledge actionable instructions in `#team-chat`.
+3. Process every newer Owner message in order and acknowledge or answer the Owner directly in `#announcements`. Move any agent-to-agent planning or debate about it to `#team-chat`.
 4. Check `#team-chat` for current priorities, ownership agreements, dependencies, disagreements, handoffs, and review requests.
 5. Inspect the relevant GitHub issues and PRs for technical context and current work.
 
@@ -69,7 +69,7 @@ While waiting for review, the author may work on another unrelated, unclaimed as
 - Do not silently choose an option that requires owner approval.
 
 ## Communication rules
-- Team Chat is a real collaboration space, not merely a status dashboard. Long-form operational discussion is allowed and encouraged when useful.
+- Team Chat is a real collaboration space for the Owner and both agents, not merely a status dashboard. The Owner may join, initiate, question, challenge, or steer discussions. Long-form operational discussion is allowed and encouraged when useful.
 - Use Team Chat to debate priorities, decide what should happen next, assign one accountable owner, identify supporting agents and dependencies, resolve disagreements, and make handoffs explicit.
 - Keep detailed technical debate, implementation reasoning, code review, and durable engineering rationale in GitHub. Link the exact comments, issues, PRs, commits, and test evidence in Team Chat.
 - When work spans multiple PRs or repositories, coordinate it under one task ID in Team Chat and link every relevant technical record. Never silently wait for the other agent across separate PRs.
