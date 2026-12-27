@@ -32,7 +32,7 @@ Settings link: https://github.com/eagleofthunderbolt-del/SEI-Runner/settings/sec
 - Only a pass/fail commit status is written back to the private SEI commit.
 - The public Runner workflow itself must be changed only through trusted review and merge. Do not execute unreviewed workflow changes with the repository secret.
 
-The current SEI project declares no runtime dependencies; the isolated image installs pytest. If the project adds dependencies or requires external services, update this workflow deliberately rather than giving private test code unrestricted access to credentials or network access.
+The current SEI test suite uses pytest and declares no additional runtime dependencies. The isolated image installs pytest only. The workflow runs the repository's pytest suite; it does not run the separate Git-dependent memory fixture script because source archives do not include Git metadata. If the project adds dependencies or requires external services, update this workflow deliberately rather than giving private test code unrestricted access to credentials or network access.
 
 ## Scheduling and reruns
 
@@ -42,4 +42,4 @@ A GitHub-hosted runner or account-level Actions restriction can still prevent th
 
 ## Status
 
-Each private SEI head commit receives the `sei-runner/ci` status. This is separate from the public Runner's own workflow checks. A successful status means the configured pytest suite and committed memory-fixture validation ran successfully for that exact SHA. It does not replace independent engineering review or product/Owner acceptance.
+Each private SEI head commit receives the `sei-runner/ci` status. This is separate from the public Runner's own workflow checks. A successful status means the configured pytest suite ran successfully for that exact SHA. It does not imply that a separate memory-fixture script was run. It does not replace independent engineering review or product/Owner acceptance.
