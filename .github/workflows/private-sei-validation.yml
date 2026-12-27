@@ -160,6 +160,18 @@ jobs:
                       continue
 
               publish(sha, "pending", f"Queued for private PR merge snapshot {validation_marker}")
+              # Supersede diagnostic contexts from earlier attempts so a repaired
+              # commit cannot retain stale failure checks after a passing run.
+              for diagnostic_index in range(1, 6):
+                  publish(
+                      sha, "success", "No current failing test",
+                      context=f"sei-runner/ci-test-{diagnostic_index}",
+                  )
+              for diagnostic_index in range(1, 5):
+                  publish(
+                      sha, "success", "No current pytest error",
+                      context=f"sei-runner/ci-detail-{diagnostic_index}",
+                  )
               queued.append((pr["number"], sha, validation_sha))
 
           if not queued:
