@@ -168,6 +168,7 @@ jobs:
 
           failures = 0
           for index, (pr_number, sha, validation_sha) in enumerate(queued):
+              validation_marker = validation_sha[:12]
               source = source_root / f"source-{index}"
               archive = source_root / f"archive-{index}.tar.gz"
               shutil.rmtree(source, ignore_errors=True)
