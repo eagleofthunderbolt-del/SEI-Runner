@@ -148,6 +148,9 @@ async function githubCallback(request: Request, env: Env): Promise<Response> {
 export default class AuthServer extends WorkerEntrypoint<Env> {
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
+    if (path === "/" && request.method === "GET") {
+      return html("<h1>SEI Secure MCP authorization server</h1><p>This service handles OAuth sign-in for authorized SEI agents.</p><p>OAuth discovery: <a href=\"/.well-known/oauth-authorization-server\">authorization server metadata</a>.</p><p>Agent MCP endpoint: <code>https://sei-mcp.sei-command-queue.workers.dev/mcp</code>.</p>");
+    }
     if (path === "/authorize" && request.method === "GET") return showConsent(request, this.env);
     if (path === "/authorize" && request.method === "POST") return startGithubLogin(request, this.env);
     if (path === "/callback" && request.method === "GET") return githubCallback(request, this.env);
