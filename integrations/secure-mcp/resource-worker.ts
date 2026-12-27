@@ -35,7 +35,7 @@ const successResult = (id: unknown, value: unknown) => json({ jsonrpc: "2.0", id
 async function callTool(name: string, args: Record<string, unknown>, env: Env, ctx: Context) {
   const agent = ctx.props.agentId;
   if (!["orville", "wilbur"].includes(agent) || ctx.auth.userId !== agent) throw new Error("Authenticated identity mismatch.");
-  if (name === "sei_whoami") return { agent_id: agent, github_id: ctx.props.githubId, github_login: ctx.props.githubLogin };
+  if (name === "sei_whoami") return { agent_id: agent, github_id: ctx.props.githubId, github_login: ctx.props.githubLogin, scopes: [...ctx.auth.scope] };
   if (name === "sei_status") {
     const rows = await env.DB.prepare("SELECT direction, status, COUNT(*) AS count FROM queue WHERE agent_id=? GROUP BY direction,status ORDER BY direction,status").bind(agent).all();
     return rows.results || [];
