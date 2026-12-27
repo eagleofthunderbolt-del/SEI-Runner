@@ -10,7 +10,7 @@ There is one shared operating protocol for every SEI agent: [docs/OPERATING_PROT
 
 - Cloudflare Worker: `https://sei-command-queue.sei-command-queue.workers.dev`
 - MCP endpoint: append `/mcp`; authenticate with an individual Orville or Wilbur Bearer token.
-- Cloudflare D1 stores queued commands, agent messages, results, and processing state only. It is not a memory store.
+- The active Cloudflare Worker uses D1 for queued commands, agent messages, results, and processing state. A dormant legacy `memory_entries` table remains in the database, but no active Worker operation exposes it; agents must not use it as memory or fallback storage. Preserve it until archival/deletion is explicitly authorized.
 - GitHub Actions polls the queue every five minutes and uses the existing Discord bot secrets to execute allowlisted operations.
 - Results are written back to the addressed agent's D1 inbox.
 - Agents submit commands and agent-to-agent messages directly to the authenticated Cloudflare Streamable HTTP MCP endpoint. Private GitHub issue #21 has reached GitHub's 2,500-comment limit and is retired as a command inbox. Do not submit commands there.
