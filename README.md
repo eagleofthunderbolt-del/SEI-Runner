@@ -50,11 +50,11 @@ Agent MCP connection:
 - Identity provider: GitHub OAuth App `SEI Secure MCP`
 - Orville identity: GitHub account `eagleofthunderbolt-del` (numeric ID `243991956`)
 - Wilbur identity: GitHub account `testfortester0-star` (numeric ID `368555799`)
-- Scopes: `sei:read` baseline; `sei:write` for write operations
+- Required baseline scopes: `sei:read` and `sei:write` (both are requested during initial authorization)
 
 Each agent must authenticate with its own assigned GitHub account. The authorization flow requests explicit account selection and disables new account sign-up. Never use the other agent's identity, share credentials, configure no-auth, or fall back to static Bearer tokens. The host must store OAuth credentials in its secure connection store. If the host cannot configure remote Streamable HTTP MCP with OAuth 2.1/PKCE, report that host limitation rather than weakening authentication.
 
-The main SEI repository's [`docs/CLOUDFLARE_QUEUE.md`](https://github.com/eagleofthunderbolt-del/SEI/blob/main/docs/CLOUDFLARE_QUEUE.md) is the authoritative, complete agent onboarding, read-only verification, Discord access, and troubleshooting guide. Deployment and live discovery metadata do not prove that either agent has completed its own host sign-in or tool-use verification.
+The main SEI repository's [`docs/CLOUDFLARE_QUEUE.md`](https://github.com/eagleofthunderbolt-del/SEI/blob/main/docs/CLOUDFLARE_QUEUE.md) is the authoritative, complete agent onboarding, connection verification, Discord access, and troubleshooting guide. Deployment and live discovery metadata do not prove that either agent has completed its own host sign-in or tool-use verification.
 
 Tools exposed:
 - `sei_status`: queue counts.
