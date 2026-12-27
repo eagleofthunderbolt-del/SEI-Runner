@@ -153,6 +153,11 @@ def execute(item: dict[str, Any]) -> Any:
                 "allow": overwrite.get("allow"),
                 "deny": overwrite.get("deny"),
             } for overwrite in c.get("permission_overwrites", [])],
+            "agent_role_permissions": [{
+                "id": role.get("id"),
+                "name": role.get("name"),
+                "permissions": role.get("permissions"),
+            } for role in roles if role.get("name") in {"Orville agent", "Wilbur agent"}],
         } for c in rows if c.get("id") in CHANNELS | FORUMS]
     if op == "discord.assignments":
         data = discord(agent, "GET", f"/guilds/{GUILD}/threads/active")
