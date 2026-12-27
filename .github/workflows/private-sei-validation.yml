@@ -171,7 +171,7 @@ jobs:
                       extracted_root.rmdir()
 
                   test_files = list(source.rglob("test_*.py")) + list(source.rglob("*_test.py"))
-              if not test_files:
+                  if not test_files:
                       state = "success"
                       description = "No pytest tests are present in this commit; execution skipped"
                   else:
