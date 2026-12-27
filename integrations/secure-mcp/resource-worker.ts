@@ -1,3 +1,4 @@
+import { deterministicQueueId } from "./identity.js";
 import {
   OAuthResourceServer,
   insufficientScope,
@@ -30,14 +31,6 @@ const tools = [
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
 const errorResult = (id: unknown, message: string) => json({ jsonrpc: "2.0", id, result: { isError: true, content: [{ type: "text", text: message }] } });
 const successResult = (id: unknown, value: unknown) => json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(value) }] } });
-async function deterministicQueueId(agent: string, requestId: string): Promise<string> {
-  const data = new TextEncoder().encode("sei-mcp:" + agent + ":" + requestId);
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
-  hash[6] = (hash[6] & 15) | 80;
-  hash[8] = (hash[8] & 63) | 128;
-  const hex = [...hash.slice(0, 16)].map((value) => value.toString(16).padStart(2, "0")).join("");
-  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
-}
 
 async function callTool(name: string, args: Record<string, unknown>, env: Env, ctx: Context) {
   const agent = ctx.props.agentId;
