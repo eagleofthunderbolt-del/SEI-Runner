@@ -30,7 +30,7 @@ Settings link: https://github.com/eagleofthunderbolt-del/SEI-Runner/settings/sec
 - Tests run in a disposable Docker container with no network access, a read-only source mount, no secrets, and a temporary writable directory.
 - Test output and private pull-request identifiers/commit SHAs are withheld from public logs and workflow outputs.
 - Only a pass/fail commit status is written back to the private SEI commit. Commits with no pytest files receive an explicit successful status stating that test execution was skipped.
-- The public Runner workflow itself must be changed only through trusted review and merge. Do not execute unreviewed workflow changes with the repository secret.
+- Changes to this public workflow require explicit Owner authorization and a security check before they are merged and run with the repository secret.
 
 The current SEI test suite uses pytest and declares no additional runtime dependencies. The isolated image installs pytest only. The workflow runs the repository's pytest suite; it does not run the separate Git-dependent memory fixture script because source archives do not include Git metadata. If the project adds dependencies or requires external services, update this workflow deliberately rather than giving private test code unrestricted access to credentials or network access.
 
