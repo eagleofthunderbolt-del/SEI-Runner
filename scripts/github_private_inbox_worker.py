@@ -4,8 +4,8 @@ import hashlib, json, os, re, sys, urllib.error, urllib.request
 from typing import Any
 
 GITHUB_API = "https://api.github.com"
-INBOX_REPO = "eagleofthunderbolt-del/SEI"
-INBOX_ISSUE = 24
+INBOX_REPO = os.environ.get("SEI_INBOX_REPO", "eagleofthunderbolt-del/SEI")
+INBOX_ISSUE = int(os.environ.get("SEI_INBOX_ISSUE", "24"))
 QUEUE_URL = os.environ.get("SEI_QUEUE_URL", "https://sei-command-queue.sei-command-queue.workers.dev").rstrip("/")
 QUEUE_TOKEN = os.environ.get("SEI_QUEUE_RUNNER_TOKEN", "").strip()
 GITHUB_TOKEN = os.environ.get("SEI_GH_TOKEN", "").strip()
@@ -67,10 +67,10 @@ def post_private_comment(body: str) -> None:
         body = body[:MAX_RESULT_CHARS - 200] + "\n\n[Result truncated safely.]"
     github_api(f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments", "POST", {"body": body})
 
-def resolve_agent(login: str) -> str | None:
-    actor = login.strip().casefold()
-    orville = os.environ.get("SEI_ORVILLE_GITHUB_LOGIN", "").strip().casefold()
-    wilbur = os.environ.get("SEI_WILBUR_GITHUB_LOGIN", "").strip().casefold()
+def resolve_agent(account_id: str) -> str | None:
+    actor = str(account_id).strip()
+    orville = os.environ.get("SEI_ORVILLE_GITHUB_ID", "").strip()
+    wilbur = os.environ.get("SEI_WILBUR_GITHUB_ID", "").strip()
     if not actor or not orville or not wilbur or orville == wilbur:
         return None
     if actor == orville: return "orville"
@@ -107,7 +107,7 @@ def ingest(comments: list[dict[str, Any]]) -> int:
         user = comment.get("user") or {}
         login = str(user.get("login", ""))
         if user.get("type") == "Bot" or login.casefold().endswith("[bot]"): continue
-        agent = resolve_agent(login)
+        agent = resolve_agent(str(user.get("id", "")))
         if agent is None: continue
         comment_id = str(comment.get("id", ""))
         parsed = parse_command(str(comment.get("body", "")))
@@ -149,7 +149,7 @@ def deliver(comments: list[dict[str, Any]]) -> int:
     expected = set()
     for comment in comments:
         user = comment.get("user") or {}
-        agent = resolve_agent(str(user.get("login", "")))
+        agent = resolve_agent(str(user.get("id", "")))
         parsed = parse_command(str(comment.get("body", "")))
         if agent and isinstance(parsed, tuple):
             expected.add(command_queue_id(agent, str(comment.get("id", ""))))
