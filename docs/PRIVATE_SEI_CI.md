@@ -17,6 +17,7 @@ Add one fine-grained personal access token as an Actions secret in **SEI-Runner*
   - Contents: Read-only
   - Pull requests: Read-only
   - Commit statuses: Read and write
+- Issues: Read and write (required by the private Discord inbox bridge)
 
 Do not use a classic token with broad account access. Do not put the token in a file, workflow, issue, Discord message, or chat. The secret belongs only in the Runner repository's Actions secrets.
 
@@ -26,7 +27,7 @@ Settings link: https://github.com/eagleofthunderbolt-del/SEI-Runner/settings/sec
 
 - The private source archive is downloaded only for the exact GitHub-generated merge snapshot associated with an open PR.
 - Private source is never committed to SEI-Runner, uploaded as an artifact, or printed in public logs.
-- The token is used only for private repository reads and commit-status publication. It is not passed into the test container or forwarded to the archive-download host.
+- The token is used for private repository reads, commit-status publication, and reading/writing comments on private issue #24 for the Discord bridge. It is not passed into the test container or forwarded to the archive-download host.
 - Tests run in a disposable Docker container with no network access, a read-only source mount, no secrets, dropped Linux capabilities, no-new-privileges, resource limits, and a temporary writable directory.
 - Test output, private pull-request identifiers, and private commit SHAs are withheld from public logs and workflow outputs.
 - Validation results are written to commit statuses in the private SEI repository. Failure statuses may include limited test names or sanitized error summaries for private debugging; raw test output remains on the ephemeral runner and is not published as a public artifact or log.
