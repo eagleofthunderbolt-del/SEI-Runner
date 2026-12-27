@@ -140,8 +140,20 @@ def execute(item: dict[str, Any]) -> Any:
                 for m in reversed(rows)]
     if op == "discord.channels":
         rows = discord(agent, "GET", f"/guilds/{GUILD}/channels")
-        return [{"id": c.get("id"), "name": c.get("name"), "type": c.get("type")}
-                for c in rows if c.get("id") in CHANNELS | FORUMS]
+        roles = discord(agent, "GET", f"/guilds/{GUILD}/roles")
+        role_names = {str(role.get("id")): role.get("name") for role in roles}
+        return [{
+            "id": c.get("id"),
+            "name": c.get("name"),
+            "type": c.get("type"),
+            "permission_overwrites": [{
+                "id": overwrite.get("id"),
+                "type": overwrite.get("type"),
+                "role_name": role_names.get(str(overwrite.get("id"))),
+                "allow": overwrite.get("allow"),
+                "deny": overwrite.get("deny"),
+            } for overwrite in c.get("permission_overwrites", [])],
+        } for c in rows if c.get("id") in CHANNELS | FORUMS]
     if op == "discord.assignments":
         data = discord(agent, "GET", f"/guilds/{GUILD}/threads/active")
         rows = data.get("threads", []) if isinstance(data, dict) else []
