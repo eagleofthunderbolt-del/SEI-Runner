@@ -75,11 +75,11 @@ jobs:
                   raw = response.read()
                   return json.loads(raw.decode()) if raw else None
 
-          def publish(sha, state, description):
+          def publish(sha, state, description, context="sei-runner/ci"):
               api_request(f"/statuses/{sha}", "POST", {
                   "state": state,
-                  "context": "sei-runner/ci",
-                  "description": description,
+                  "context": context,
+                  "description": description[:140],
                   "target_url": os.environ["RUN_URL"],
               })
 
@@ -226,6 +226,17 @@ jobs:
                           failed_names = ", ".join(failed[:3])
                           detail = f"{summary}; {failed_names}" if failed_names else summary
                           description = ("Private pytest failure: " + detail)[:140]
+                          error_lines = [
+                              re.sub(r"\\s+", " ", line.strip())
+                              for line in log_text.splitlines()
+                              if re.match(r"^E\\s+", line)
+                          ]
+                          for detail_index, error_line in enumerate(error_lines[:4], start=1):
+                              publish(
+                                  sha, "failure",
+                                  f"pytest detail {detail_index}: {error_line}",
+                                  context=f"sei-runner/ci-detail-{detail_index}",
+                              )
               except Exception as error:
                   state = "failure"
                   description = f"Private validation failed during {stage} ({type(error).__name__}); details withheld"
