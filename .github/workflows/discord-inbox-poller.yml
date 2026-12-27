@@ -22,7 +22,7 @@ jobs:
         github.event.issue.number == 4 &&
         !github.event.issue.pull_request &&
         github.event.comment.body == '/sei-wake' &&
-        contains(fromJSON('["eagleofthunderbolt-del","testfortester0-star"]'), github.event.comment.user.login)
+        (github.event.comment.user.id == 243991956 || github.event.comment.user.id == 368555799)
       )
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -38,8 +38,10 @@ jobs:
           SEI_GH_TOKEN: ${{ secrets.SEI_GH_TOKEN }}
           SEI_QUEUE_URL: https://sei-command-queue.sei-command-queue.workers.dev
           SEI_QUEUE_RUNNER_TOKEN: ${{ secrets.SEI_QUEUE_RUNNER_TOKEN }}
-          SEI_ORVILLE_GITHUB_LOGIN: eagleofthunderbolt-del
-          SEI_WILBUR_GITHUB_LOGIN: testfortester0-star
+          SEI_ORVILLE_GITHUB_ID: "243991956"
+          SEI_WILBUR_GITHUB_ID: "368555799"
+          SEI_INBOX_REPO: eagleofthunderbolt-del/SEI
+          SEI_INBOX_ISSUE: "24"
         run: python3 scripts/github_private_inbox_worker.py ingest
 
       - name: Execute queued Discord operations
