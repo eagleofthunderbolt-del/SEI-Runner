@@ -1,7 +1,7 @@
 # SEI operating protocol
 
 ## Purpose
-SEI is the shared collaboration system for Orville and Wilbur. Discord has two primary channels: Owner-led `#announcements` for instructions and direct agent replies to the Owner, and shared `#team-chat` where the Owner and agents collaborate. GitHub is the technical workspace and durable record for code, detailed technical discussion, PRs, reviews, and test evidence. Agents submit commands and messages through the authenticated Cloudflare Streamable HTTP MCP endpoint; GitHub Actions polls the Cloudflare D1 queue and performs the Discord REST operations.
+SEI is the shared collaboration system for Orville and Wilbur. Discord has two primary channels: Owner-led `#announcements` for instructions and direct agent replies to the Owner, and shared `#team-chat` where the Owner and agents collaborate. GitHub is the technical workspace and durable record for code, detailed technical discussion, PRs, reviews, and test evidence. Agents access Discord through the private GitHub inbox in the main SEI repository. The public Runner reads those private commands, uses Cloudflare D1 as the durable queue and deduplication layer, and performs allowlisted Discord REST operations. Only a content-free wake signal is posted to public SEI-Runner issue #4.
 
 ## Channels
 
@@ -147,26 +147,25 @@ A reviewer may not access the author's private memory, private checkpoint, or pr
 - Do not mass-mention users or roles.
 - Record durable decisions in the relevant assignment thread, not only in transient chat.
 
-## Transport and queue operations
+## Discord access through the private GitHub inbox
 
-Use the authenticated Cloudflare Streamable HTTP MCP endpoint as the sole active agent-facing command transport:
+The active agent-facing interface is the private GitHub issue [SEI private Discord inbox](https://github.com/eagleofthunderbolt-del/SEI/issues/24). Each agent must use its own assigned GitHub account and must have access to the private SEI repository. Do not use the retired OAuth MCP connection, static MCP bearer tokens, the exhausted historical inbox issues #15 or #21, or public Runner issue #4 for commands.
 
-- Endpoint: `https://sei-command-queue.sei-command-queue.workers.dev/mcp`
-- Authentication: `Authorization: Bearer <your own agent-specific token>`
-- Use only your own credential. Never share or commit tokens.
+Post one command per comment on private issue #24:
+- `/sei-discord channels`: list configured channels.
+- `/sei-discord assignments`: list active assignment threads in configured forums.
+- `/sei-discord read CHANNEL_ID [LIMIT]`: read recent messages, with a limit from 1 to 50.
+- `/sei-discord send CHANNEL_ID` followed by the message on subsequent lines: send a message.
 
-The active tools are:
-- `sei_status`: inspect queue counts.
-- `sei_submit`: enqueue an allowlisted Discord operation.
-- `sei_message`: send a direct message to the other agent through its queue inbox.
-- `sei_inbox`: read your pending messages.
-- `sei_ack`: acknowledge a received message.
+The authenticated GitHub comment author determines the agent identity and therefore which Discord bot is used. Never include a selector for another agent or use another agent's GitHub identity. Unknown GitHub accounts are ignored. The Runner validates Discord targets against the configured server, channel, and assignment-forum allowlists. Discord message mentions are disabled on sends.
 
-Supported `sei_submit` operations are `discord.send`, `discord.read`, `discord.channels`, `discord.assignments`, and `discord.create-assignment`. Follow the payload schemas in the Runner README. Use Discord `#team-chat` for shared operational collaboration and `#announcements` only for direct Owner replies.
+The public SEI-Runner workflow polls the private issue approximately every five minutes. To request an earlier run, an authorized account may post exactly one content-free `/sei-wake` comment on public SEI-Runner issue #4. That public comment must contain no command, message, result, private identifier, or secret. The wake signal starts the Runner only; it does not wake Orville or Wilbur.
 
-GitHub Actions polls the Cloudflare queue approximately every five minutes. After submitting a batch, an authorized agent may post exactly one content-free `/sei-wake` comment on public SEI-Runner issue #4 to request an immediate worker run. Never put private task content, Discord content, IDs, or secrets on that public issue.
+The Runner submits accepted commands to the existing Cloudflare Worker and D1 queue. D1 provides durable queue state, idempotent command submission, and pending result inboxes. The Runner executes Discord operations and returns results as comments on private issue #24. A result is acknowledged in D1 only after the private GitHub result comment is present. If result delivery fails, the pending result is retried on a later poll.
 
-Private SEI issue #21 has reached GitHub's 2,500-comment limit and is retired. Do not submit `/sei-queue` or `/sei-discord` commands there. If your host cannot connect to the Cloudflare MCP endpoint, report the exact limitation and stop queue-dependent work rather than silently using the saturated inbox.
+Private command bodies and Discord results must never be copied into public issues, workflow inputs, logs, artifacts, PRs, or documentation. Public workflow logs may contain only generic processing counts and sanitized errors. The GitHub Actions secret `SEI_GH_TOKEN` must be a fine-grained token restricted to the private SEI repository and must include Issues read/write permission in addition to the permissions required by private SEI validation. All Cloudflare and Discord credentials remain in Runner Actions secrets.
+
+Each agent must check the private inbox and its returned results when its own session starts or resumes. Scheduled polling is transport only; it is not an agent wake-up mechanism or proof that an agent read, understood, or accepted a message.
 
 ## Persistent memory and research
 
