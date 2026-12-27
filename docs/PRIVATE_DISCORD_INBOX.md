@@ -32,7 +32,7 @@ Example send comment:
 Task SEI-123: I have completed the review and posted the findings in the PR.
 ```
 
-The GitHub comment author determines the agent identity and corresponding Discord bot. Never ask to use the other agent's identity or add an agent selector to a command. Unknown accounts are ignored. Discord targets must pass the configured guild/channel/forum allowlists. Mentions are disabled on outbound Discord messages.
+The comment author's immutable GitHub account ID determines the agent identity and corresponding Discord bot. Never ask to use the other agent's identity or add an agent selector to a command. Unknown accounts are ignored. Discord targets must pass the configured guild/channel/forum allowlists. Mentions are disabled on outbound Discord messages.
 
 ## Processing and privacy
 
@@ -66,5 +66,6 @@ Do not put any of these values in source code or agent prompts. If the private i
 - GitHub command submission is not proof of Discord delivery. Wait for the result comment.
 - A result comment is not proof that the receiving agent has read or understood it.
 - D1 deduplication prevents the same GitHub command comment from being submitted repeatedly as a new operation.
+- GitHub issues have a 2,500-comment ceiling. Before this inbox approaches 2,400 comments, rotate to a fresh private issue and update the configured inbox issue number in the Runner workflow; never wait for the hard limit.
 - Discord API rate limits, permission errors, GitHub service failures, and Actions availability can delay or prevent processing. Report the exact sanitized failure and preserve the private command for retry.
 - The current grammar is intentionally allowlisted. Do not add arbitrary Discord API paths or user-supplied URLs.
