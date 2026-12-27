@@ -71,7 +71,6 @@ The queue runner processes up to five items per scheduled run. It validates the 
 
 ## Required Actions secrets in THIS repository
 
-- `SEI_INBOX_TOKEN`: fine-grained GitHub token restricted to the private `SEI` repository with Issues read/write access.
 - `ORVILLE_DISCORD_BOT_TOKEN`
 - `WILBUR_DISCORD_BOT_TOKEN`
 - `SEI_DISCORD_GUILD_ID`
@@ -86,7 +85,6 @@ Actions variables:
 ## Security and limitations
 
 - Tokens and private Discord message content must never be committed or printed in public logs.
-- The inbox token should be scoped only to the private SEI repository with Issues read/write.
 - Discord targets are checked against the configured guild and channel/forum allowlists.
 - The queue is persistent, but delivery is scheduled rather than real-time.
 - Discord API rate limits still apply. The consumer retries explicit 429 responses with bounded backoff.
