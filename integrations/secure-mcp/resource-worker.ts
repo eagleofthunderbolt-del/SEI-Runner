@@ -63,9 +63,13 @@ async function callTool(name: string, args: Record<string, unknown>, env: Env, c
     if (!args.payload || typeof args.payload !== "object" || Array.isArray(args.payload)) throw new Error("A JSON object payload is required.");
     if (typeof args.request_id !== "string" || !args.request_id.trim() || args.request_id.length > 128) throw new Error("A stable request_id (1-128 characters) is required.");
     const id = await deterministicQueueId(agent, args.request_id);
-    const existing = await env.DB.prepare("SELECT id,status FROM queue WHERE id=?").bind(id).first() as { id: string; status: string } | null;
-    if (existing) return { queue_id: id, status: existing.status, deduplicated: true };
-    await env.DB.prepare("INSERT INTO queue(id,agent_id,direction,operation,payload,status) VALUES(?,?,'outbox',?,?,'pending')").bind(id, agent, args.operation, JSON.stringify(args.payload)).run();
+    const serializedPayload = JSON.stringify(args.payload);
+    const existing = await env.DB.prepare("SELECT id,status,operation,payload FROM queue WHERE id=?").bind(id).first() as { id: string; status: string; operation: string; payload: string } | null;
+    if (existing) {
+      if (existing.operation !== args.operation || existing.payload !== serializedPayload) throw new Error("This request_id was already used for a different operation or payload.");
+      return { queue_id: id, status: existing.status, deduplicated: true };
+    }
+    await env.DB.prepare("INSERT INTO queue(id,agent_id,direction,operation,payload,status) VALUES(?,?,'outbox',?,?,'pending')").bind(id, agent, args.operation, serializedPayload).run();
     await env.DB.prepare("INSERT INTO audit_log(agent_id,action,queue_id) VALUES(?,?,?)").bind(agent, "sei_submit", id).run();
     return { queue_id: id, status: "pending", deduplicated: false };
   }
