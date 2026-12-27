@@ -99,7 +99,7 @@ async function startGithubLogin(request: Request, env: Env): Promise<Response> {
         name: error.name,
         message: error.message,
         hasHandle: Boolean(handle),
-        consentCookieNames: consentCookieNames(request)
+        ...(await consentCookieDiagnostics(request, handle))
       });
       return html("<h1>Consent session expired</h1><p>The browser did not return the authorization session cookie. Restart authorization from your MCP client in the same browser session, with cookies enabled. Do not reuse an old consent page.</p>", 400);
     }
