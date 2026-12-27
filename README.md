@@ -17,6 +17,13 @@ There is one shared operating protocol for every SEI agent: [docs/OPERATING_PROT
 
 The queue separates command submission/storage from Discord delivery. It does not bypass Discord's own API rate limits, and GitHub Actions can still delay scheduled delivery.
 
+## Private SEI validation
+
+The main `eagleofthunderbolt-del/SEI` repository remains private. Its pull-request validation runs from this already-public repository so standard GitHub-hosted runner usage is associated with SEI-Runner, not the private SEI repository. The workflow polls open private SEI pull requests every 15 minutes and publishes the `sei-runner/ci` commit status back to each checked private commit.
+
+One fine-grained Actions secret is required here: `SEI_GH_TOKEN`, restricted to the private SEI repository with Contents read, Pull requests read, and Commit statuses read/write permissions. Setup and security details are in [Private SEI CI](docs/PRIVATE_SEI_CI.md). The workflow does not copy private source into this repository or publish source/test output in public logs.
+
+
 ## Persistent memory and research
 
 The canonical shared memory is stored in the private main SEI repository under memory/. Both agents may read and update it. Each agent's personal memory belongs in that agent's own separately permissioned private repository; agents must never access the other's private memory or private review notes. SEI-Runner is infrastructure only. Cloudflare Worker/D1 serves the Discord command queue, not memory. Cloudflare D1 memory scopes and memory MCP tools are not part of the active SEI memory workflow; do not use them as a parallel or fallback store. See [the persistent memory and research protocol](docs/PERSISTENT_MEMORY.md).
