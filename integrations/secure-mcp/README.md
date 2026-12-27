@@ -20,14 +20,17 @@ No role-selection input is accepted. Unlisted GitHub IDs receive no token. OAuth
 
 The resource Worker uses the existing `sei-command-queue` D1 database. It accesses only `agents`, `audit_log`, and `queue`. It never exposes `memory_entries`. The existing Discord Runner and current queue Worker remain untouched.
 
-## Secrets
+## Secrets required for deployment
 
-Set these as secrets on the `sei-mcp-auth` Worker:
-- `GITHUB_CLIENT_ID`: the public OAuth application client ID.
-- `GITHUB_CLIENT_SECRET`: the GitHub OAuth application secret.
+Add these two GitHub Actions repository secrets in `eagleofthunderbolt-del/SEI-Runner`:
 
-The Client ID is configured as a Worker secret too to keep the environment contract uniform. Never put either value in source control or chat.
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token scoped to this account with **Workers Scripts: Edit**, **Workers KV Storage: Read**, **Workers KV Storage: Edit**, and **D1: Read** permissions. It is used only by the deployment job.
+- `GITHUB_CLIENT_SECRET`: the secret from the GitHub OAuth App named `SEI Secure MCP`.
 
-## Build and verification
+The public GitHub OAuth Client ID is already in the Worker configuration. The GitHub Client Secret is never committed or placed in chat; the deployment workflow transfers it directly from the protected GitHub Actions secret into the authorization Worker as a Cloudflare Worker secret.
 
-Run `npm install` and `npm run check`. The GitHub Actions workflow type-checks and bundles both Workers, then uploads a short-lived artifact. Deployment is intentionally separate from verification; the existing live queue is not modified by the build workflow.
+## Deploy
+
+After both repository secrets exist, open GitHub Actions, choose **Secure SEI MCP build**, select branch `feat/secure-chatgpt-mcp-oauth`, and run the workflow. The verification job runs first. Only if tests and both Wrangler builds pass does the deployment job publish the authorization Worker, install its GitHub OAuth secret, and publish the MCP resource Worker.
+
+The workflow does not modify the existing queue Worker or start an SEI operating trial.
