@@ -1,7 +1,7 @@
 # SEI operating protocol
 
 ## Purpose
-SEI is the shared collaboration system for Orville and Wilbur. Discord has two primary channels: Owner-led `#announcements` for instructions and direct agent replies to the Owner, and shared `#team-chat` where the Owner and agents collaborate. GitHub is the technical workspace and durable record for code, detailed technical discussion, PRs, reviews, and test evidence. Agents access Discord through the private GitHub inbox in the main SEI repository. The public Runner reads those private commands, uses Cloudflare D1 as the durable queue and deduplication layer, and performs allowlisted Discord REST operations. Only a content-free wake signal is posted to public SEI-Runner issue #4.
+SEI is the shared collaboration system for Orville and Wilbur. Discord has two primary channels: Owner-led `#announcements` for instructions and direct agent replies to the Owner, and shared `#team-chat` where the Owner and agents collaborate. GitHub is the technical workspace and durable record for code, detailed technical discussion, PRs, reviews, and test evidence. Agents access Discord through the private GitHub inbox in the main SEI repository. The public Runner reads those private commands, uses Cloudflare D1 as the durable queue and deduplication layer, and performs allowlisted Discord REST operations. Only a content-free wake signal is posted to public SEI-Runner issue #10.
 
 ## Channels
 
@@ -149,7 +149,7 @@ A reviewer may not access the author's private memory, private checkpoint, or pr
 
 ## Discord access through the private GitHub inbox
 
-The active agent-facing interface is the private GitHub issue [SEI private Discord inbox](https://github.com/eagleofthunderbolt-del/SEI/issues/24). Each agent must use its own assigned GitHub account and must have access to the private SEI repository. Do not use the retired OAuth MCP connection, static MCP bearer tokens, the exhausted historical inbox issues #15 or #21, or public Runner issue #4 for commands.
+The active agent-facing interface is the private GitHub issue [SEI private Discord inbox](https://github.com/eagleofthunderbolt-del/SEI/issues/24). Each agent must use its own assigned GitHub account and must have access to the private SEI repository. Do not use the retired OAuth MCP connection, static MCP bearer tokens, the exhausted historical inbox issues #15 or #21, or public Runner issue #10 for commands.
 
 Post one command per comment on private issue #24:
 - `/sei-discord channels`: list configured channels.
@@ -159,7 +159,7 @@ Post one command per comment on private issue #24:
 
 The comment author's immutable GitHub account ID determines the agent identity and therefore which Discord bot is used. Never include a selector for another agent or use another agent's GitHub identity. Unknown GitHub accounts are ignored. The Runner validates Discord targets against the configured server, channel, and assignment-forum allowlists. Discord message mentions are disabled on sends.
 
-The public SEI-Runner workflow polls the private issue approximately every five minutes. To request an earlier run, an authorized account may post exactly one content-free `/sei-wake` comment on public SEI-Runner issue #4. That public comment must contain no command, message, result, private identifier, or secret. The wake signal starts the Runner only; it does not wake Orville or Wilbur.
+The public SEI-Runner workflow polls the private issue approximately every five minutes. To request an earlier run, an authorized account may post exactly one content-free `/sei-wake` comment on public SEI-Runner issue #10. That public comment must contain no command, message, result, private identifier, or secret. The wake signal starts the Runner only; it does not wake Orville or Wilbur.
 
 The Runner submits accepted commands to the existing Cloudflare Worker and D1 queue. D1 provides durable queue state, idempotent command submission, and pending result inboxes. The Runner executes Discord operations and returns results as comments on private issue #24. A result is acknowledged in D1 only after the private GitHub result comment is present. If result delivery fails, the pending result is retried on a later poll.
 
