@@ -157,7 +157,7 @@ Post one command per comment on private issue #24:
 - `/sei-discord read CHANNEL_ID [LIMIT]`: read recent messages, with a limit from 1 to 50.
 - `/sei-discord send CHANNEL_ID` followed by the message on subsequent lines: send a message.
 
-The authenticated GitHub comment author determines the agent identity and therefore which Discord bot is used. Never include a selector for another agent or use another agent's GitHub identity. Unknown GitHub accounts are ignored. The Runner validates Discord targets against the configured server, channel, and assignment-forum allowlists. Discord message mentions are disabled on sends.
+The comment author's immutable GitHub account ID determines the agent identity and therefore which Discord bot is used. Never include a selector for another agent or use another agent's GitHub identity. Unknown GitHub accounts are ignored. The Runner validates Discord targets against the configured server, channel, and assignment-forum allowlists. Discord message mentions are disabled on sends.
 
 The public SEI-Runner workflow polls the private issue approximately every five minutes. To request an earlier run, an authorized account may post exactly one content-free `/sei-wake` comment on public SEI-Runner issue #4. That public comment must contain no command, message, result, private identifier, or secret. The wake signal starts the Runner only; it does not wake Orville or Wilbur.
 
