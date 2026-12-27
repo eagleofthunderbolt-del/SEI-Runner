@@ -81,10 +81,23 @@ async function startGithubLogin(request: Request, env: Env): Promise<Response> {
 }
 
 async function showConsent(request: Request, env: Env): Promise<Response> {
+  const params = new URL(request.url).searchParams;
+  const required = ["response_type", "client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method"];
+  const missing = required.filter((name) => !params.get(name));
+  if (missing.length) {
+    return html("<h1>Incomplete authorization request</h1><p>This URL must be opened by an MCP client, which supplies the OAuth parameters. Do not open /authorize directly.</p>", 400);
+  }
+  if (params.get("response_type") !== "code" || params.get("code_challenge_method") !== "S256") {
+    return html("<h1>Unsupported authorization request</h1><p>SEI requires authorization code flow with PKCE S256.</p>", 400);
+  }
+
   const oauth = authorizationServer.getOAuthApi(env);
   let authRequest: AuthRequest;
   try {
     authRequest = await oauth.parseAuthRequest(request);
+    const details = await oauth.describeConsent(authRequest);
+    const consent = await oauth.beginConsent(authRequest);
+    return html(consentPage(details, consent.handle), 200, consent.headers);
   } catch (error) {
     if (error instanceof AuthorizationError) {
       if (error.redirectTo) return Response.redirect(error.redirectTo, 302);
@@ -92,9 +105,6 @@ async function showConsent(request: Request, env: Env): Promise<Response> {
     }
     throw error;
   }
-  const details = await oauth.describeConsent(authRequest);
-  const consent = await oauth.beginConsent(authRequest);
-  return html(consentPage(details, consent.handle), 200, consent.headers);
 }
 
 async function githubCallback(request: Request, env: Env): Promise<Response> {
@@ -151,8 +161,23 @@ export default class AuthServer extends WorkerEntrypoint<Env> {
     if (path === "/" && request.method === "GET") {
       return html("<h1>SEI Secure MCP authorization server</h1><p>This service handles OAuth sign-in for authorized SEI agents.</p><p>OAuth discovery: <a href=\"/.well-known/oauth-authorization-server\">authorization server metadata</a>.</p><p>Agent MCP endpoint: <code>https://sei-mcp.sei-command-queue.workers.dev/mcp</code>.</p>");
     }
-    if (path === "/authorize" && request.method === "GET") return showConsent(request, this.env);
-    if (path === "/authorize" && request.method === "POST") return startGithubLogin(request, this.env);
+    if (path === "/authorize" && (request.method === "GET" || request.method === "POST")) {
+      try {
+        return request.method === "GET"
+          ? await showConsent(request, this.env)
+          : await startGithubLogin(request, this.env);
+      } catch (error) {
+        const incident = crypto.randomUUID();
+        console.error("SEI_OAUTH_AUTHORIZE_FAILURE", {
+          incident,
+          method: request.method,
+          name: error instanceof Error ? error.name : "UnknownError",
+          message: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined
+        });
+        return html("<h1>SEI authorization temporarily failed</h1><p>Reference: " + incident + "</p><p>The failure has been recorded. Retry through your MCP client's connection flow.</p>", 500);
+      }
+    }
     if (path === "/callback" && request.method === "GET") return githubCallback(request, this.env);
     return authorizationServer.fetch(request, this.env, this.ctx);
   }
