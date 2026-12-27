@@ -131,9 +131,15 @@ jobs:
 
           for pr in pulls:
               sha = pr["head"]["sha"]
-              if sha in seen:
+              validation_sha = pr.get("merge_commit_sha")
+              if not validation_sha:
+                  publish(sha, "failure", "Private PR merge snapshot is unavailable; validation not run")
                   continue
-              seen.add(sha)
+              identity = (pr["number"], sha, validation_sha)
+              if identity in seen:
+                  continue
+              seen.add(identity)
+              validation_marker = validation_sha[:12]
 
               if not force:
                   statuses = api_request(f"/commits/{sha}/statuses?per_page=100")
@@ -145,6 +151,7 @@ jobs:
                   recent = (
                       latest is not None
                       and latest.get("state") in ("pending", "success")
+                      and validation_marker in latest.get("description", "")
                       and now - datetime.datetime.fromisoformat(
                           latest["created_at"].replace("Z", "+00:00")
                       ) < datetime.timedelta(minutes=30)
@@ -152,15 +159,15 @@ jobs:
                   if recent:
                       continue
 
-              publish(sha, "pending", "Queued for validation on the public SEI-Runner")
-              queued.append((pr["number"], sha))
+              publish(sha, "pending", f"Queued for private PR merge snapshot {validation_marker}")
+              queued.append((pr["number"], sha, validation_sha))
 
           if not queued:
               print("No private SEI commits need validation.")
               raise SystemExit(0)
 
           failures = 0
-          for index, (pr_number, sha) in enumerate(queued):
+          for index, (pr_number, sha, validation_sha) in enumerate(queued):
               source = source_root / f"source-{index}"
               archive = source_root / f"archive-{index}.tar.gz"
               shutil.rmtree(source, ignore_errors=True)
@@ -170,7 +177,7 @@ jobs:
               stage = "archive download"
 
               try:
-                  download_archive(sha, archive)
+                  download_archive(validation_sha, archive)
                   stage = "archive extraction"
                   safe_extract(archive, source)
                   roots = list(source.iterdir())
@@ -184,7 +191,7 @@ jobs:
                   test_files = list(source.rglob("test_*.py")) + list(source.rglob("*_test.py"))
                   if not test_files:
                       state = "success"
-                      description = "No pytest tests are present in this commit; execution skipped"
+                      description = f"No pytest tests in PR merge snapshot {validation_marker}; execution skipped"
                   else:
                       stage = "pytest execution"
                       docker_args = [
@@ -214,7 +221,7 @@ jobs:
                           )
                       if test.returncode == 0:
                           state = "success"
-                          description = "Private SEI pytest suite passed on the public Runner"
+                          description = f"Private SEI pytest suite passed on merge snapshot {validation_marker}"
                       else:
                           log_text = log_path.read_text(errors="replace")
                           failed = re.findall(r"^FAILED\s+([^\s]+)", log_text, re.MULTILINE)
@@ -225,7 +232,7 @@ jobs:
                           summary = summary_lines[-1] if summary_lines else f"exit {test.returncode}"
                           failed_names = ", ".join(failed[:3])
                           detail = f"{summary}; {failed_names}" if failed_names else summary
-                          description = ("Private pytest failure: " + detail)[:140]
+                          description = (f"Private pytest failure [merge:{validation_marker}]: " + detail)[:140]
                           error_lines = [
                               re.sub(r"\s+", " ", line.strip())
                               for line in log_text.splitlines()
@@ -239,7 +246,7 @@ jobs:
                               )
               except Exception as error:
                   state = "failure"
-                  description = f"Private validation failed during {stage} ({type(error).__name__}); details withheld"
+                  description = f"Private validation failed during {stage} ({type(error).__name__}) [merge:{validation_marker}]"
               finally:
                   archive.unlink(missing_ok=True)
 
