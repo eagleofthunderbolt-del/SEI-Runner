@@ -73,7 +73,7 @@ GitHub repositories are the sole canonical storage for SEI memory:
 - Orville's private memory lives in `eagleofthunderbolt-del/Private-Memory`.
 - Wilbur's private memory lives in `testfortester0-star/Private-Memory`.
 
-Cloudflare Worker/D1 is used for the Discord command queue only. Cloudflare D1 memory scopes and the `sei_memory_search`, `sei_memory_get`, and `sei_memory_upsert` tools are not part of the SEI memory workflow and must not be used as a parallel, fallback, or transitional memory store. Do not copy, sync, or migrate canonical memory into Cloudflare. Preserve the queue's D1 data and infrastructure because they serve a separate transport purpose.
+Cloudflare Worker/D1 is used for the Discord command queue only. The D1 database still contains a dormant legacy `memory_entries` table, but the deployed Worker exposes no memory operations and agents must not read or write that table. The legacy `sei_memory_search`, `sei_memory_get`, and `sei_memory_upsert` tools are not part of the SEI memory workflow and must not be used as a parallel, fallback, or transitional memory store. Do not copy, sync, or migrate canonical memory into Cloudflare. Preserve queue data and infrastructure because they serve a separate transport purpose; do not delete the dormant legacy table or its records without an explicit archival/deletion decision.
 
 Each agent must read and write memory directly through GitHub using its own identity and credentials. If GitHub access fails, report the exact access gap and continue only with accessible records where safe; do not silently fall back to Cloudflare memory.
 
