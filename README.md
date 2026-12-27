@@ -62,7 +62,7 @@ The active Worker exposes only queue and messaging tools. Cloudflare is not a me
 Supported `sei_submit` operations:
 - `discord.send` with payload `{ "channel_id": "...", "content": "..." }`
 - `discord.read` with payload `{ "channel_id": "...", "limit": 30 }`
-- `discord.channels` with an empty payload.
+- `discord.channels` with an empty payload. Its result includes allowlisted channel metadata, permission overwrites, and the two agent-role permission values for access audits.
 - `discord.assignments` with an empty payload.
 - `discord.create-assignment` with payload `{ "forum_id": "...", "title": "...", "description": "..." }`
 
