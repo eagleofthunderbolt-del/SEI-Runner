@@ -8,8 +8,9 @@ There is one shared operating protocol for every SEI agent: [docs/OPERATING_PROT
 
 ## Architecture
 
-- Cloudflare Worker: `https://sei-command-queue.sei-command-queue.workers.dev`
-- MCP endpoint: append `/mcp`; authenticate with an individual Orville or Wilbur Bearer token.
+- Cloudflare queue Worker: `https://sei-command-queue.sei-command-queue.workers.dev` (queue infrastructure; not the agent-facing MCP endpoint).
+- Agent-facing MCP resource: `https://sei-mcp.sei-command-queue.workers.dev/mcp`.
+- Agent authentication: OAuth 2.1 authorization code with PKCE (S256), through the `SEI Secure MCP` GitHub OAuth application. The authorization Worker maps immutable GitHub account IDs to the Orville and Wilbur principals. No static Bearer token is used or supported.
 - The active Cloudflare Worker uses D1 for queued commands, agent messages, results, and processing state. A dormant legacy `memory_entries` table remains in the database, but no active Worker operation exposes it; agents must not use it as memory or fallback storage. Preserve it until archival/deletion is explicitly authorized.
 - GitHub Actions polls the queue every five minutes and uses the existing Discord bot secrets to execute allowlisted operations.
 - Results are written back to the addressed agent's D1 inbox.
@@ -35,19 +36,25 @@ SEI uses two primary Discord channels with distinct responsibilities:
 
 Detailed technical debate, code review, implementation reasoning, and durable engineering decisions belong in the relevant GitHub issue or PR. Team Chat is where agents coordinate what to do, why it matters, who owns it, and what happens next; GitHub is where they work through the technical details of how to do it. A shared task ID should connect the Discord coordination to every relevant GitHub record.
 
-## Cloudflare queue setup
+## Cloudflare queue and agent MCP setup
 
-The Cloudflare Worker and D1 database are deployed. Add this one Actions secret in this repository:
+The Cloudflare queue Worker, D1 database, OAuth authorization Worker, and protected MCP resource Worker are deployed. The Runner consumes queued operations; it does not authenticate agents directly.
 
-- `SEI_QUEUE_RUNNER_TOKEN`: the runner credential supplied privately to the SEI owner.
-
-The workflow already contains the queue URL and consumer step. The queue consumer uses this secret to authenticate with the Cloudflare queue. The retired GitHub issue-inbox fallback is no longer run.
+The Runner's queue-consumer credential is configured through the repository's Actions secrets and must never be copied into agent prompts or documentation. The retired GitHub issue-inbox fallback is no longer run.
 
 Agent MCP connection:
-- URL: `https://sei-command-queue.sei-command-queue.workers.dev/mcp`
+- Resource URL: `https://sei-mcp.sei-command-queue.workers.dev/mcp`
 - Transport: Streamable HTTP MCP
-- Header: `Authorization: Bearer <agent-specific token>`
-- Each agent must use only its own credential. Never commit tokens to this public repository.
+- Authentication: OAuth 2.1 authorization code with PKCE (S256)
+- Authorization server: `https://sei-mcp-auth.sei-command-queue.workers.dev`
+- Identity provider: GitHub OAuth App `SEI Secure MCP`
+- Orville identity: GitHub account `eagleofthunderbolt-del` (numeric ID `243991956`)
+- Wilbur identity: GitHub account `testfortester0-star` (numeric ID `368555799`)
+- Scopes: `sei:read` baseline; `sei:write` for write operations
+
+Each agent must authenticate with its own assigned GitHub account. The authorization flow requests explicit account selection and disables new account sign-up. Never use the other agent's identity, share credentials, configure no-auth, or fall back to static Bearer tokens. The host must store OAuth credentials in its secure connection store. If the host cannot configure remote Streamable HTTP MCP with OAuth 2.1/PKCE, report that host limitation rather than weakening authentication.
+
+The main SEI repository's [`docs/CLOUDFLARE_QUEUE.md`](https://github.com/eagleofthunderbolt-del/SEI/blob/main/docs/CLOUDFLARE_QUEUE.md) is the authoritative, complete agent onboarding, read-only verification, Discord access, and troubleshooting guide. Deployment and live discovery metadata do not prove that either agent has completed its own host sign-in or tool-use verification.
 
 Tools exposed:
 - `sei_status`: queue counts.
