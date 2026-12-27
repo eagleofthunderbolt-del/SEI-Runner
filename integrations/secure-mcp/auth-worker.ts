@@ -70,6 +70,8 @@ async function startGithubLogin(request: Request, env: Env): Promise<Response> {
     client_id: env.GITHUB_CLIENT_ID,
     redirect_uri: env.AUTH_ISSUER + "/callback",
     scope: "read:user",
+    prompt: "select_account",
+    allow_signup: "false",
     state: upstream.state,
     code_challenge: await s256(verifier),
     code_challenge_method: "S256"
