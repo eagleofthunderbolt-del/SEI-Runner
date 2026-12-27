@@ -48,6 +48,7 @@ jobs:
           import json
           import os
           import pathlib
+          import re
           import shutil
           import subprocess
           import tarfile
@@ -215,7 +216,16 @@ jobs:
                           state = "success"
                           description = "Private SEI pytest suite passed on the public Runner"
                       else:
-                          description = f"Private SEI pytest suite failed (exit {test.returncode}); details withheld"
+                          log_text = log_path.read_text(errors="replace")
+                          failed = re.findall(r"^FAILED\\s+([^\\s]+)", log_text, re.MULTILINE)
+                          summary_lines = [
+                              line.strip() for line in log_text.splitlines()
+                              if re.search(r"\\b(\\d+ failed|\\d+ passed|\\d+ error)", line)
+                          ]
+                          summary = summary_lines[-1] if summary_lines else f"exit {test.returncode}"
+                          failed_names = ", ".join(failed[:3])
+                          detail = f"{summary}; {failed_names}" if failed_names else summary
+                          description = ("Private pytest failure: " + detail)[:140]
               except Exception as error:
                   state = "failure"
                   description = f"Private validation failed during {stage} ({type(error).__name__}); details withheld"
