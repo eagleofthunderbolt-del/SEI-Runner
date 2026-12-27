@@ -19,7 +19,7 @@ jobs:
     if: >-
       github.event_name != 'issue_comment' ||
       (
-        github.event.issue.number == 4 &&
+        github.event.issue.number == 10 &&
         !github.event.issue.pull_request &&
         github.event.comment.body == '/sei-wake' &&
         (github.event.comment.user.id == 243991956 || github.event.comment.user.id == 368555799)
