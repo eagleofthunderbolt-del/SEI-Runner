@@ -11,8 +11,8 @@
     "@cloudflare/workers-oauth-provider": "1.5.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "4.20261227.0",
+    "@cloudflare/workers-types": "5.20260730.1",
     "typescript": "5.9.3",
-    "wrangler": "4.55.0"
+    "wrangler": "4.115.0"
   }
 }
