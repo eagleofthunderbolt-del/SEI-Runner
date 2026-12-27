@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sei-mcp",
+  "main": "integrations/secure-mcp/resource-worker.ts",
+  "compatibility_date": "2026-12-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "services": [
+    { "binding": "AUTH_SERVER", "service": "sei-mcp-auth" }
+  ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sei-command-queue", "database_id": "58be1f21-3149-4641-912e-21b02606b4bf" }
+  ]
+}
