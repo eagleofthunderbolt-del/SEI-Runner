@@ -86,7 +86,7 @@ const resource = new OAuthResourceServer<Env, AuthProps>({
     authorization_servers: ["https://sei-mcp-auth.sei-command-queue.workers.dev"],
     resource_name: "SEI Discord Bridge"
   },
-  requiredScopes: ["sei:read"],
+  requiredScopes: ["sei:read", "sei:write"],
   validateToken: (env) => env.AUTH_SERVER.validateToken,
   handler: {
     async fetch(request, env, ctx) {
