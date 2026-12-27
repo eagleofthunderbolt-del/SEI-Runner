@@ -136,13 +136,17 @@ jobs:
 
               if not force:
                   statuses = api_request(f"/commits/{sha}/statuses?per_page=100")
-                  recent = any(
-                      status.get("context") == "sei-runner/ci"
-                      and status.get("state") in ("pending", "success")
+                  latest = max(
+                      (status for status in statuses if status.get("context") == "sei-runner/ci"),
+                      key=lambda status: status["created_at"],
+                      default=None,
+                  )
+                  recent = (
+                      latest is not None
+                      and latest.get("state") in ("pending", "success")
                       and now - datetime.datetime.fromisoformat(
-                          status["created_at"].replace("Z", "+00:00")
+                          latest["created_at"].replace("Z", "+00:00")
                       ) < datetime.timedelta(minutes=30)
-                      for status in statuses
                   )
                   if recent:
                       continue
