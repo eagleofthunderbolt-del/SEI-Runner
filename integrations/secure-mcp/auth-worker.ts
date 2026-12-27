@@ -49,11 +49,22 @@ function consentPage(details: { clientName: string; clientDomain?: string | null
     "<p><button name=\"decision\" value=\"approve\">Continue with GitHub</button> <button name=\"decision\" value=\"deny\">Deny</button></p></form>";
 }
 
-function consentCookieNames(request: Request): string[] {
-  return (request.headers.get("Cookie") || "")
-    .split(";")
-    .map((part) => part.trim().split("=")[0])
-    .filter((name) => name.startsWith("__Host-oauth-consent-"));
+async function consentCookieDiagnostics(request: Request, handle: string) {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(handle)));
+  const hash = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const expectedName = "__Host-oauth-consent-" + hash.slice(0, 16);
+  const cookies = (request.headers.get("Cookie") || "").split(";").map((part) => {
+    const separator = part.indexOf("=");
+    return separator < 0
+      ? { name: part.trim(), value: "" }
+      : { name: part.slice(0, separator).trim(), value: part.slice(separator + 1).trim() };
+  });
+  const expected = cookies.find((cookie) => cookie.name === expectedName);
+  return {
+    receivedConsentCookieCount: cookies.filter((cookie) => cookie.name.startsWith("__Host-oauth-consent-")).length,
+    matchingCookieNamePresent: Boolean(expected),
+    matchingCookieValueValid: expected?.value === hash
+  };
 }
 
 async function startGithubLogin(request: Request, env: Env): Promise<Response> {
@@ -70,7 +81,7 @@ async function startGithubLogin(request: Request, env: Env): Promise<Response> {
           name: error.name,
           message: error.message,
           hasHandle: Boolean(handle),
-          consentCookieNames: consentCookieNames(request)
+          ...(await consentCookieDiagnostics(request, handle))
         });
         return html("<h1>Consent session expired</h1><p>The browser did not return the authorization session cookie. Restart authorization from your MCP client in the same browser session, with cookies enabled.</p>", 400);
       }
