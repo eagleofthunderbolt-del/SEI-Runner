@@ -23,13 +23,21 @@ const tools = [
   { name: "sei_status", description: "Check your own SEI queue counts.", inputSchema: { type: "object", properties: {} }, securitySchemes: [{ type: "oauth2", scopes: ["sei:read"] }] },
   { name: "sei_inbox", description: "Read your own pending SEI inbox messages.", inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 50 } } }, securitySchemes: [{ type: "oauth2", scopes: ["sei:read"] }] },
   { name: "sei_ack", description: "Acknowledge one of your own inbox items.", inputSchema: { type: "object", properties: { queue_id: { type: "string" } }, required: ["queue_id"] }, securitySchemes: [{ type: "oauth2", scopes: ["sei:read", "sei:write"] }] },
-  { name: "sei_submit", description: "Submit an allowlisted Discord operation to the SEI queue.", inputSchema: { type: "object", properties: { operation: { type: "string", enum: [...allowedOps] }, payload: { type: "object" } }, required: ["operation", "payload"] }, securitySchemes: [{ type: "oauth2", scopes: ["sei:read", "sei:write"] }] },
+  { name: "sei_submit", description: "Submit an allowlisted Discord operation. Provide a stable request_id and reuse it for retries to prevent duplicate queue entries.", inputSchema: { type: "object", properties: { request_id: { type: "string", minLength: 1, maxLength: 128 }, operation: { type: "string", enum: [...allowedOps] }, payload: { type: "object" } }, required: ["request_id", "operation", "payload"] }, securitySchemes: [{ type: "oauth2", scopes: ["sei:read", "sei:write"] }] },
   { name: "sei_message", description: "Send a message to the other SEI agent.", inputSchema: { type: "object", properties: { to: { type: "string", enum: ["orville", "wilbur"] }, text: { type: "string", maxLength: 8000 } }, required: ["to", "text"] }, securitySchemes: [{ type: "oauth2", scopes: ["sei:read", "sei:write"] }] }
 ];
 
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
 const errorResult = (id: unknown, message: string) => json({ jsonrpc: "2.0", id, result: { isError: true, content: [{ type: "text", text: message }] } });
 const successResult = (id: unknown, value: unknown) => json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(value) }] } });
+async function deterministicQueueId(agent: string, requestId: string): Promise<string> {
+  const data = new TextEncoder().encode("sei-mcp:" + agent + ":" + requestId);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+  hash[6] = (hash[6] & 15) | 80;
+  hash[8] = (hash[8] & 63) | 128;
+  const hex = [...hash.slice(0, 16)].map((value) => value.toString(16).padStart(2, "0")).join("");
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+}
 
 async function callTool(name: string, args: Record<string, unknown>, env: Env, ctx: Context) {
   const agent = ctx.props.agentId;
@@ -53,10 +61,13 @@ async function callTool(name: string, args: Record<string, unknown>, env: Env, c
   if (name === "sei_submit") {
     if (typeof args.operation !== "string" || !allowedOps.has(args.operation)) throw new Error("Unsupported Discord operation.");
     if (!args.payload || typeof args.payload !== "object" || Array.isArray(args.payload)) throw new Error("A JSON object payload is required.");
-    const id = crypto.randomUUID();
+    if (typeof args.request_id !== "string" || !args.request_id.trim() || args.request_id.length > 128) throw new Error("A stable request_id (1-128 characters) is required.");
+    const id = await deterministicQueueId(agent, args.request_id);
+    const existing = await env.DB.prepare("SELECT id,status FROM queue WHERE id=?").bind(id).first() as { id: string; status: string } | null;
+    if (existing) return { queue_id: id, status: existing.status, deduplicated: true };
     await env.DB.prepare("INSERT INTO queue(id,agent_id,direction,operation,payload,status) VALUES(?,?,'outbox',?,?,'pending')").bind(id, agent, args.operation, JSON.stringify(args.payload)).run();
     await env.DB.prepare("INSERT INTO audit_log(agent_id,action,queue_id) VALUES(?,?,?)").bind(agent, "sei_submit", id).run();
-    return { queue_id: id, status: "pending" };
+    return { queue_id: id, status: "pending", deduplicated: false };
   }
   if (name === "sei_message") {
     const to = args.to;
