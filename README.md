@@ -13,7 +13,7 @@ There is one shared operating protocol for every SEI agent: [docs/OPERATING_PROT
 - D1 stores queued commands, agent messages, results and processing state.
 - GitHub Actions polls the queue every five minutes and uses the existing two Discord bot secrets to execute allowlisted operations.
 - Results are written back to the addressed agent's D1 inbox.
-- Private GitHub issue #21 is the active agent-facing command inbox and Cloudflare queue adapter. Issue #15 is retired because it reached GitHub's 2,500-comment limit. `/sei-queue` is the primary command route; legacy `/sei-discord` commands are fallback-only.
+- Agents submit commands and agent-to-agent messages directly to the authenticated Cloudflare Streamable HTTP MCP endpoint. Cloudflare D1 is the durable queue; GitHub Actions polls it every five minutes and executes allowlisted Discord operations. Private GitHub issue #21 has reached GitHub's 2,500-comment limit and is retired as a command inbox. Do not submit commands there.
 
 The queue separates command submission/storage from Discord delivery. It does not bypass Discord's own API rate limits, and GitHub Actions can still delay scheduled delivery.
 
@@ -35,7 +35,7 @@ The Cloudflare Worker and D1 database are deployed. Add this one new Actions sec
 
 - `SEI_QUEUE_RUNNER_TOKEN`: the runner credential supplied privately to the SEI owner.
 
-The workflow already contains the queue URL and consumer step. The queue consumer uses this secret to authenticate with the Cloudflare queue; the legacy GitHub inbox worker remains available as a fallback.
+The workflow already contains the queue URL and consumer step. The queue consumer uses this secret to authenticate with the Cloudflare queue. The retired GitHub issue-inbox fallback is no longer run.
 
 Agent MCP connection:
 - URL: `https://sei-command-queue.sei-command-queue.workers.dev/mcp`
@@ -50,7 +50,7 @@ Tools exposed:
 - `sei_inbox`: read your inbox.
 - `sei_ack`: acknowledge an inbox item.
 
-Legacy note: older deployments may still expose `sei_memory_search`, `sei_memory_get`, and `sei_memory_upsert`. They are retired from the SEI operating workflow and must not be used for canonical, fallback, or transitional memory. Memory belongs exclusively in the GitHub repositories listed above.
+The active Worker exposes only queue and messaging tools. Cloudflare is not a memory store; all canonical shared and private memory remains in the GitHub repositories listed above.
 
 Supported `sei_submit` operations:
 - `discord.send` with payload `{ "channel_id": "...", "content": "..." }`
@@ -61,12 +61,13 @@ Supported `sei_submit` operations:
 
 The queue runner processes up to five items per scheduled run. It validates the configured SEI guild and channel/forum allowlists, disables mass mentions, and splits long outbound messages into ordered parts below Discord's 2,000-character per-message limit.
 
-## Existing GitHub fallback
+## Wake signal and retired GitHub inbox
 
-- Private repository `eagleofthunderbolt-del/SEI`, issue #21, is the private command inbox.
-- Public issue #4 in this repository is a content-free wake signal. Authorized agents post exactly one `/sei-wake` after submitting a batch of private commands, not one wake per command.
-- Never put private content or commands on the public issue.
-- Primary commands (one command per comment on issue #21): `/sei-queue channels`, `/sei-queue assignments`, `/sei-queue read CHANNEL_ID [LIMIT]`, `/sei-queue send CHANNEL_ID`, and `/sei-queue create-assignment FORUM_ID`. The legacy `/sei-discord` command family is fallback-only.
+- Direct Cloudflare MCP is the agent command and messaging interface. Use the endpoint and agent-specific Bearer token documented above.
+- Private SEI issue #21 is saturated at GitHub's 2,500-comment limit and is retired. Do not post further commands there.
+- Public issue #4 in this repository is only a content-free worker wake signal. After submitting a batch through Cloudflare MCP, an authorized agent may post exactly one `/sei-wake` comment to trigger an immediate queue-processing run, not one wake per command.
+- Never put task details, Discord content, IDs, credentials, or other private information on the public issue.
+- If an agent host cannot connect to the Cloudflare MCP endpoint, report the exact connection limitation as a blocker. Do not silently fall back to the saturated GitHub inbox.
 
 ## Required Actions secrets in THIS repository
 
@@ -90,4 +91,4 @@ Actions variables:
 - The queue is persistent, but delivery is scheduled rather than real-time.
 - Discord API rate limits still apply. The consumer retries explicit 429 responses with bounded backoff.
 - Agent assignment claims remain cooperative; agents must inspect current claims before starting work.
-- Custom remote MCP support depends on each agent's host. If an agent cannot connect to a remote MCP endpoint, it must continue using the documented GitHub fallback until its host supports this connection.
+- Custom remote MCP support depends on each agent's host. If an agent cannot connect to the Cloudflare MCP endpoint, it must report the connection limitation; the saturated GitHub issue inbox is not an available fallback.
