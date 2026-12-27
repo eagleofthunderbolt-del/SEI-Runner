@@ -35,9 +35,9 @@ jobs:
 
       - name: Ingest private GitHub commands into Cloudflare D1
         env:
-          SEI_GH_TOKEN: \${{ secrets.SEI_GH_TOKEN }}
+          SEI_GH_TOKEN: ${{ secrets.SEI_GH_TOKEN }}
           SEI_QUEUE_URL: https://sei-command-queue.sei-command-queue.workers.dev
-          SEI_QUEUE_RUNNER_TOKEN: \${{ secrets.SEI_QUEUE_RUNNER_TOKEN }}
+          SEI_QUEUE_RUNNER_TOKEN: ${{ secrets.SEI_QUEUE_RUNNER_TOKEN }}
           SEI_ORVILLE_GITHUB_LOGIN: eagleofthunderbolt-del
           SEI_WILBUR_GITHUB_LOGIN: testfortester0-star
         run: python3 scripts/github_private_inbox_worker.py ingest
@@ -46,19 +46,19 @@ jobs:
         working-directory: integrations/discord-mcp-actions
         env:
           SEI_QUEUE_URL: https://sei-command-queue.sei-command-queue.workers.dev
-          SEI_QUEUE_RUNNER_TOKEN: \${{ secrets.SEI_QUEUE_RUNNER_TOKEN }}
-          SEI_DISCORD_GUILD_ID: \${{ secrets.SEI_DISCORD_GUILD_ID }}
-          SEI_ALLOWED_CHANNEL_IDS: \${{ secrets.SEI_ALLOWED_CHANNEL_IDS }}
-          SEI_ASSIGNMENTS_FORUM_IDS: \${{ secrets.SEI_ASSIGNMENTS_FORUM_IDS }}
-          ORVILLE_DISCORD_BOT_TOKEN: \${{ secrets.ORVILLE_DISCORD_BOT_TOKEN }}
-          WILBUR_DISCORD_BOT_TOKEN: \${{ secrets.WILBUR_DISCORD_BOT_TOKEN }}
+          SEI_QUEUE_RUNNER_TOKEN: ${{ secrets.SEI_QUEUE_RUNNER_TOKEN }}
+          SEI_DISCORD_GUILD_ID: ${{ secrets.SEI_DISCORD_GUILD_ID }}
+          SEI_ALLOWED_CHANNEL_IDS: ${{ secrets.SEI_ALLOWED_CHANNEL_IDS }}
+          SEI_ASSIGNMENTS_FORUM_IDS: ${{ secrets.SEI_ASSIGNMENTS_FORUM_IDS }}
+          ORVILLE_DISCORD_BOT_TOKEN: ${{ secrets.ORVILLE_DISCORD_BOT_TOKEN }}
+          WILBUR_DISCORD_BOT_TOKEN: ${{ secrets.WILBUR_DISCORD_BOT_TOKEN }}
         run: python3 cloudflare_queue_worker.py
 
       - name: Deliver private results from Cloudflare D1
         env:
-          SEI_GH_TOKEN: \${{ secrets.SEI_GH_TOKEN }}
+          SEI_GH_TOKEN: ${{ secrets.SEI_GH_TOKEN }}
           SEI_QUEUE_URL: https://sei-command-queue.sei-command-queue.workers.dev
-          SEI_QUEUE_RUNNER_TOKEN: \${{ secrets.SEI_QUEUE_RUNNER_TOKEN }}
+          SEI_QUEUE_RUNNER_TOKEN: ${{ secrets.SEI_QUEUE_RUNNER_TOKEN }}
           SEI_ORVILLE_GITHUB_LOGIN: eagleofthunderbolt-del
           SEI_WILBUR_GITHUB_LOGIN: testfortester0-star
         run: python3 scripts/github_private_inbox_worker.py deliver
