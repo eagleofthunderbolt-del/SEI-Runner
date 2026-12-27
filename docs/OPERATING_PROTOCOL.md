@@ -32,6 +32,14 @@ Technical discussion must converge. The accountable lead gathers evidence, time-
 
 The accountable lead owns delivery through implementation, integration, verification, and merge. After independent review approves, required repository checks pass, and no blocking issue remains, the lead must merge using the permitted repository method. Do not leave a completed pull request waiting for the Owner to provide technical approval or perform routine merging. If permissions, policy, or checks prevent merging, report the exact blocker and work to resolve it. Never claim integration before it has happened.
 
+## Product discovery and Owner authorization
+
+For every new app, product, or major user-facing feature, the agents must complete shared product discovery before implementation. Both agents participate in one `#team-chat` conversation; one leads the interview and owns the product brief, while the other challenges assumptions and identifies missing questions. Use Matt Pocock's actual upstream grilling skill, research facts independently, and produce one plain-language brief reflecting the Owner's intent.
+
+The Owner must explicitly authorize the exact product brief revision before coding, implementation branches, or implementation PRs begin. Casual brainstorming, ordinary bug fixes, and routine maintenance are excluded. The Owner authorizes product direction, not technical architecture. After authorization, agents own the specification, technical decisions, planning, implementation, testing, independent review, integration, merging, and delivery without routine technical approval from the Owner.
+
+The main SEI repository contains the authoritative procedure: [Product discovery and authorization](https://github.com/eagleofthunderbolt-del/SEI/blob/main/docs/PRODUCT_DISCOVERY.md). Follow its upstream skill references, discovery discipline, brief requirements, authorization rules, and exceptions. Do not create a duplicate discovery protocol in this Runner repository.
+
 ## Assignment lifecycle
 
 Use one task ID across the Owner's request, Team Chat coordination, assignment thread, and every related GitHub issue, branch, and PR. For work spanning repositories or multiple PRs, maintain one task-level integration record listing each component, its accountable executor, dependencies/merge order, review state, and final integration state. Separate PR completion does not prove that the overall task works.
