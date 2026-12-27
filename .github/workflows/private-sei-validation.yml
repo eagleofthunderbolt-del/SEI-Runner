@@ -234,6 +234,11 @@ jobs:
                           failed_names = ", ".join(failed[:3])
                           detail = f"{summary}; {failed_names}" if failed_names else summary
                           description = (f"Private pytest failure [merge:{validation_marker}]: " + detail)[:140]
+                          for failed_index, failed_name in enumerate(failed[:5], start=1):
+                              publish(
+                                  sha, "failure", f"failed test {failed_index}: {failed_name}",
+                                  context=f"sei-runner/ci-test-{failed_index}",
+                              )
                           error_lines = [
                               re.sub(r"\s+", " ", line.strip())
                               for line in log_text.splitlines()
