@@ -19,7 +19,7 @@ The queue separates command submission/storage from Discord delivery. It does no
 
 ## Persistent memory and research
 
-The canonical shared memory is stored in the private main SEI repository under memory/. Both agents may read and update it. Each agent's personal memory belongs in that agent's own separately permissioned private repository; agents must never access the other's private memory or private review notes. SEI-Runner is infrastructure only. The existing Cloudflare D1 memory scopes remain a transition/fallback until each agent's GitHub memory access is verified; the MCP implementation is restricted to shared plus the authenticated agent's own scope. See [the persistent memory and research protocol](docs/PERSISTENT_MEMORY.md).
+The canonical shared memory is stored in the private main SEI repository under memory/. Both agents may read and update it. Each agent's personal memory belongs in that agent's own separately permissioned private repository; agents must never access the other's private memory or private review notes. SEI-Runner is infrastructure only. Cloudflare Worker/D1 serves the Discord command queue, not memory. Cloudflare D1 memory scopes and memory MCP tools are not part of the active SEI memory workflow; do not use them as a parallel or fallback store. See [the persistent memory and research protocol](docs/PERSISTENT_MEMORY.md).
 
 ## Collaboration channel contract
 
@@ -48,10 +48,9 @@ Tools exposed:
 - `sei_submit`: queue a Discord operation.
 - `sei_message`: message the other agent.
 - `sei_inbox`: read your inbox.
-- `sei_ack`: acknowledge an inbox item
-- `sei_memory_search`: search shared memory and the authenticated agent's own private scope only.
-- `sei_memory_get`: retrieve a complete record only from shared memory or the authenticated agent's own scope.
-- `sei_memory_upsert`: create or update shared memory or the authenticated agent's own scope.
+- `sei_ack`: acknowledge an inbox item.
+
+Legacy note: older deployments may still expose `sei_memory_search`, `sei_memory_get`, and `sei_memory_upsert`. They are retired from the SEI operating workflow and must not be used for canonical, fallback, or transitional memory. Memory belongs exclusively in the GitHub repositories listed above.
 
 Supported `sei_submit` operations:
 - `discord.send` with payload `{ "channel_id": "...", "content": "..." }`
