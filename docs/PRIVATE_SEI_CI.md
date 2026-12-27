@@ -36,7 +36,7 @@ The current SEI test suite uses pytest and declares no additional runtime depend
 
 ## Scheduling and reruns
 
-The workflow checks open pull requests every 15 minutes. A commit already checked recently is not needlessly re-run. Failed or pending checks are retried after 30 minutes. Use the workflow's manual **force** input to rerun immediately.
+The workflow checks open pull requests every 15 minutes. A push to the Runner's default branch also triggers an immediate poll, which is useful after a private SEI implementation update. A commit already checked recently is not needlessly re-run. Failed or pending checks are retried after 30 minutes. Use the workflow's manual **force** input to rerun immediately.
 
 A GitHub-hosted runner or account-level Actions restriction can still prevent the public workflow from starting. Public-repository standard runner usage avoids private-repository compute charges, but it cannot override an account-wide suspension, disabled Actions, or GitHub service failure.
 
