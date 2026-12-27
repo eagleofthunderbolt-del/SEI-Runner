@@ -1,0 +1,18 @@
+{
+  "name": "sei-secure-mcp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test integrations/secure-mcp/*.test.js",
+    "typecheck": "tsc --noEmit",
+    "check": "npm test && npm run typecheck"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.5.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20261227.0",
+    "typescript": "5.9.3",
+    "wrangler": "4.55.0"
+  }
+}
