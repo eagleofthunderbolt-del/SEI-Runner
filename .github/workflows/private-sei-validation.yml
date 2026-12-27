@@ -161,9 +161,11 @@ jobs:
               source.mkdir(parents=True, exist_ok=True)
               state = "failure"
               description = "Private SEI validation failed; details withheld from public logs"
+              stage = "archive download"
 
               try:
                   download_archive(sha, archive)
+                  stage = "archive extraction"
                   safe_extract(archive, source)
                   roots = list(source.iterdir())
                   if len(roots) == 1 and roots[0].is_dir():
@@ -172,11 +174,13 @@ jobs:
                           child.rename(source / child.name)
                       extracted_root.rmdir()
 
+                  stage = "test discovery"
                   test_files = list(source.rglob("test_*.py")) + list(source.rglob("*_test.py"))
                   if not test_files:
                       state = "success"
                       description = "No pytest tests are present in this commit; execution skipped"
                   else:
+                      stage = "pytest execution"
                       docker_args = [
                           "run", "--rm",
                           "--network", "none",
@@ -205,8 +209,11 @@ jobs:
                       if test.returncode == 0:
                           state = "success"
                           description = "Private SEI pytest suite passed on the public Runner"
-              except Exception:
+                      else:
+                          description = f"Private SEI pytest suite failed (exit {test.returncode}); details withheld"
+              except Exception as error:
                   state = "failure"
+                  description = f"Private validation failed during {stage} ({type(error).__name__}); details withheld"
               finally:
                   archive.unlink(missing_ok=True)
 
