@@ -1,0 +1,2 @@
+export const GITHUB_AGENT_IDS: Readonly<Record<string, "orville" | "wilbur">>;
+export function resolveAgent(githubUserId: string | number | undefined): "orville" | "wilbur" | null;
