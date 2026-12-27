@@ -1,6 +1,6 @@
 """Private GitHub inbox bridge backed by the SEI Cloudflare D1 queue."""
 from __future__ import annotations
-import json, os, re, sys, urllib.error, urllib.request
+import hashlib, json, os, re, sys, urllib.error, urllib.request
 from typing import Any
 
 GITHUB_API = "https://api.github.com"
@@ -135,7 +135,24 @@ def render_result(agent: str, item: dict[str, Any]) -> str:
         detail = "Result:\n" + json.dumps(result, ensure_ascii=False, indent=2)
     return f"{title}\n\n{detail}"
 
+def command_queue_id(agent: str, request_id: str) -> str:
+    digest = bytearray(hashlib.sha256(f"sei-github-bridge:{agent}:{request_id}".encode("utf-8")).digest()[:16])
+    digest[6] = (digest[6] & 15) | 80
+    digest[8] = (digest[8] & 63) | 128
+    value = digest.hex()
+    return f"{value[:8]}-{value[8:12]}-{value[12:16]}-{value[16:20]}-{value[20:]}"
+
+
 def deliver(comments: list[dict[str, Any]]) -> int:
+    # Only deliver D1 results belonging to commands present in this private inbox.
+    # This prevents unrelated legacy queue results from appearing after cutover.
+    expected = set()
+    for comment in comments:
+        user = comment.get("user") or {}
+        agent = resolve_agent(str(user.get("login", "")))
+        parsed = parse_command(str(comment.get("body", "")))
+        if agent and isinstance(parsed, tuple):
+            expected.add(command_queue_id(agent, str(comment.get("id", ""))))
     existing = set()
     for comment in comments:
         match = re.search(r"<!-- sei-d1-result:([0-9a-f-]{36}) -->", str(comment.get("body", "")))
@@ -147,7 +164,7 @@ def deliver(comments: list[dict[str, Any]]) -> int:
         for item in items:
             payload = item.get("payload") or {}
             queue_id = str(payload.get("queue_id", ""))
-            if not re.fullmatch(r"[0-9a-f-]{36}", queue_id): continue
+            if not re.fullmatch(r"[0-9a-f-]{36}", queue_id) or queue_id not in expected: continue
             if queue_id not in existing:
                 post_private_comment(render_result(agent, item) + f"\n\n<!-- sei-d1-result:{queue_id} -->")
                 existing.add(queue_id)
