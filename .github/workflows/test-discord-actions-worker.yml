@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "integrations/discord-mcp-actions/**"
+      - "scripts/github_private_inbox_worker.py"
       - ".github/workflows/test-discord-actions-worker.yml"
   push:
     branches:
@@ -30,7 +31,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Check Python syntax
-        run: python -m compileall -q integrations/discord-mcp-actions
+        run: python -m compileall -q integrations/discord-mcp-actions scripts/github_private_inbox_worker.py
       - name: Run unit tests
         working-directory: integrations/discord-mcp-actions
         run: python -m unittest -v
