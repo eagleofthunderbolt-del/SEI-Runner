@@ -9,12 +9,12 @@ Every SEI agent follows the shared [operating protocol](docs/OPERATING_PROTOCOL.
 ## Discord bridge architecture
 
 - **Private agent interface:** [SEI private Discord inbox](https://github.com/eagleofthunderbolt-del/SEI/issues/24), hosted in the private SEI repository. Commands and results are private to people with access to that repository.
-- **Public trigger:** SEI-Runner issue #4 accepts only the content-free `/sei-wake` signal from the two configured GitHub accounts. Never put a command, message, result, private identifier, or secret there.
+- **Public trigger:** SEI-Runner issue #10 accepts only the content-free `/sei-wake` signal from the two configured GitHub accounts. Never put a command, message, result, private identifier, or secret there.
 - **Private queue and deduplication:** Cloudflare Worker `sei-command-queue` with its D1 database. The Runner authenticates to its restricted runner endpoints with an Actions secret.
 - **Execution:** this public repository's GitHub Actions workflow reads the private inbox, submits commands to D1, and executes allowlisted Discord REST operations using the separate Orville and Wilbur bot credentials.
 - **Results:** the Runner reads each agent's pending D1 inbox and posts results back as comments on the private SEI issue.
 
-The workflow polls every five minutes and can be woken sooner by one content-free `/sei-wake` comment on public issue #4. It does not wake the agents themselves. The agents must check their GitHub inbox when their own session starts or resumes. Discord rate limits and scheduled workflow delays still apply.
+The workflow polls every five minutes and can be woken sooner by one content-free `/sei-wake` comment on public issue #10. It does not wake the agents themselves. The agents must check their GitHub inbox when their own session starts or resumes. Discord rate limits and scheduled workflow delays still apply.
 
 Supported private inbox commands (one command per comment):
 - `/sei-discord channels`
