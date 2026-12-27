@@ -136,31 +136,20 @@ jobs:
                   "state": "failure",
                   "source_dir": str(source),
               }
-              command = [
-                  "/usr/bin/curl", "--fail", "--location", "--silent", "--show-error",
-                  "--header", "Accept: application/vnd.github+json",
-                  "--output", str(archive),
-                  f"https://api.github.com/repos/eagleofthunderbolt-del/SEI/tarball/{item['sha']}",
-              ]
+              config = (
+                  f'header = "Authorization: Bearer {token}"\\n'
+                  'header = "Accept: application/vnd.github+json"\\n'
+                  f'output = "{archive}"\\n'
+                  f'url = "https://api.github.com/repos/eagleofthunderbolt-del/SEI/tarball/{item["sha"]}"\\n'
+              )
               try:
                   downloaded = subprocess.run(
-                      command,
-                      input=f"Authorization: Bearer {token}\n".encode(),
+                      ["/usr/bin/curl", "--config", "-", "--fail", "--location", "--silent", "--show-error"],
+                      input=config.encode(),
                       stdout=subprocess.DEVNULL,
                       stderr=subprocess.DEVNULL,
                       check=False,
-                      env={**os.environ, "CURL_HEADER_FROM_STDIN": "1"},
                   )
-                  # curl reads the auth header from stdin only when explicitly told to.
-                  if downloaded.returncode != 0:
-                      command = [
-                          "/usr/bin/curl", "--fail", "--location", "--silent", "--show-error",
-                          "--header", f"Authorization: Bearer {token}",
-                          "--header", "Accept: application/vnd.github+json",
-                          "--output", str(archive),
-                          f"https://api.github.com/repos/eagleofthunderbolt-del/SEI/tarball/{item['sha']}",
-                      ]
-                      downloaded = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
                   if downloaded.returncode == 0:
                       extracted = subprocess.run(
                           ["/usr/bin/tar", "--no-same-owner", "--no-same-permissions",
