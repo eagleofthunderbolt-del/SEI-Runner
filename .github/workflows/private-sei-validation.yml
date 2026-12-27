@@ -1,0 +1,224 @@
+name: Validate private SEI pull requests
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Re-run validation even if this commit was checked recently
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sei-private-repository-validation
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    name: Find pending private SEI changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.discover.outputs.matrix }}
+      has_work: ${{ steps.discover.outputs.has_work }}
+    steps:
+      - name: Discover open pull requests and queue checks
+        id: discover
+        env:
+          SEI_GH_TOKEN: ${{ secrets.SEI_GH_TOKEN }}
+          FORCE: ${{ github.event.inputs.force || 'false' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import datetime
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          token = os.environ.get("SEI_GH_TOKEN")
+          if not token:
+              raise SystemExit("Required repository secret SEI_GH_TOKEN is not configured.")
+
+          api = "https://api.github.com/repos/eagleofthunderbolt-del/SEI"
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {token}",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "SEI-Runner-private-ci",
+          }
+
+          def request(path, method="GET", payload=None):
+              data = json.dumps(payload).encode() if payload is not None else None
+              req = urllib.request.Request(api + path, data=data, headers=headers, method=method)
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.loads(response.read().decode())
+
+          force = os.environ.get("FORCE", "false").lower() == "true"
+          pulls = request("/pulls?state=open&per_page=100")
+          now = datetime.datetime.now(datetime.timezone.utc)
+          queued = []
+          seen = set()
+
+          for pr in pulls:
+              sha = pr["head"]["sha"]
+              if sha in seen:
+                  continue
+              seen.add(sha)
+
+              if not force:
+                  statuses = request(f"/commits/{sha}/statuses?per_page=100")
+                  recent = False
+                  for status in statuses:
+                      if status.get("context") != "sei-runner/ci":
+                          continue
+                      created = datetime.datetime.fromisoformat(status["created_at"].replace("Z", "+00:00"))
+                      if now - created < datetime.timedelta(minutes=30):
+                          recent = True
+                          break
+                  if recent:
+                      continue
+
+              request(f"/statuses/{sha}", method="POST", payload={
+                  "state": "pending",
+                  "context": "sei-runner/ci",
+                  "description": "Queued for validation on the public SEI-Runner",
+                  "target_url": os.environ["RUN_URL"],
+              })
+              queued.append({"pr": pr["number"], "sha": sha})
+
+          output = os.environ["GITHUB_OUTPUT"]
+          with open(output, "a", encoding="utf-8") as handle:
+              handle.write("matrix<<SEI_MATRIX\n")
+              handle.write(json.dumps({"include": queued}, separators=(",", ":")) + "\n")
+              handle.write("SEI_MATRIX\n")
+              handle.write(f"has_work={'true' if queued else 'false'}\n")
+          PY
+
+  validate:
+    name: Validate private SEI change
+    needs: discover
+    if: needs.discover.outputs.has_work == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    steps:
+      - name: Download exact private pull-request snapshot
+        env:
+          SEI_GH_TOKEN: ${{ secrets.SEI_GH_TOKEN }}
+          HEAD_SHA: ${{ matrix.sha }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/sei-source"
+          if ! /usr/bin/curl --fail --location --silent --show-error \
+            --header "Authorization: Bearer $SEI_GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/eagleofthunderbolt-del/SEI/tarball/$HEAD_SHA" \
+            --output "$RUNNER_TEMP/sei-source/source.tar.gz" 2>"$RUNNER_TEMP/sei-source/download.err"; then
+            echo "::error::Private source retrieval failed. Details are withheld from public logs."
+            exit 1
+          fi
+          mkdir "$RUNNER_TEMP/sei-source/tree"
+          tar --no-same-owner --no-same-permissions --strip-components=1 \
+            -xzf "$RUNNER_TEMP/sei-source/source.tar.gz" \
+            -C "$RUNNER_TEMP/sei-source/tree"
+          rm -f "$RUNNER_TEMP/sei-source/source.tar.gz" "$RUNNER_TEMP/sei-source/download.err"
+
+      - name: Build isolated test image
+        run: |
+          docker build --quiet \
+            --file ci/private-sei-validation.Dockerfile \
+            --tag sei-private-validation:latest .
+
+      - name: Run private tests without secrets or network access
+        id: tests
+        run: |
+          set +e
+          source_dir="$RUNNER_TEMP/sei-source/tree"
+          log_file="$RUNNER_TEMP/sei-validation.log"
+          docker_args=(
+            --rm
+            --network none
+            --read-only
+            --tmpfs /tmp:rw,noexec,nosuid,size=256m
+            --volume "$source_dir:/workspace:ro"
+            --workdir /workspace
+            --env PYTHONDONTWRITEBYTECODE=1
+            --env PYTHONPATH=/workspace
+            --env HOME=/tmp
+          )
+          docker run "${docker_args[@]}" sei-private-validation \
+            pytest -q -p no:cacheprovider >"$log_file" 2>&1
+          result=$?
+          if [ "$result" -eq 0 ]; then
+            docker run "${docker_args[@]}" sei-private-validation \
+              python scripts/validate_memory_fixture.py >>"$log_file" 2>&1
+            result=$?
+          fi
+          if [ "$result" -eq 0 ]; then
+            echo "Private SEI validation passed."
+          else
+            echo "::error::Private SEI validation failed. Test output is withheld because this workflow runs in a public repository."
+          fi
+          exit "$result"
+
+      - name: Publish result to the private SEI commit
+        if: always()
+        env:
+          SEI_GH_TOKEN: ${{ secrets.SEI_GH_TOKEN }}
+          HEAD_SHA: ${{ matrix.sha }}
+          JOB_RESULT: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          token = os.environ.get("SEI_GH_TOKEN")
+          if not token:
+              raise SystemExit("Required repository secret SEI_GH_TOKEN is not configured.")
+
+          success = os.environ.get("JOB_RESULT") == "success"
+          state = "success" if success else "failure"
+          description = (
+              "Private SEI validation passed on the public runner"
+              if success else
+              "Private SEI validation failed on the public runner; details withheld from public logs"
+          )
+          payload = {
+              "state": state,
+              "context": "sei-runner/ci",
+              "description": description,
+              "target_url": os.environ["RUN_URL"],
+          }
+          url = (
+              "https://api.github.com/repos/eagleofthunderbolt-del/SEI/statuses/"
+              + os.environ["HEAD_SHA"]
+          )
+          request = urllib.request.Request(
+              url,
+              data=json.dumps(payload).encode(),
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {token}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "SEI-Runner-private-ci",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  response.read()
+          except urllib.error.URLError:
+              print("Could not publish the result to the private SEI commit.")
+              raise
+          PY
