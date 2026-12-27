@@ -135,10 +135,10 @@ jobs:
               description = "Private SEI validation failed; details withheld from public logs"
 
               config = (
-                  f'header = "Authorization: Bearer {token}"\\n'
-                  'header = "Accept: application/vnd.github+json"\\n'
-                  f'output = "{archive}"\\n'
-                  f'url = "https://api.github.com/repos/eagleofthunderbolt-del/SEI/tarball/{sha}"\\n'
+                  f'header = "Authorization: Bearer {token}"\n'
+                  'header = "Accept: application/vnd.github+json"\n'
+                  f'output = "{archive}"\n'
+                  f'url = "https://api.github.com/repos/eagleofthunderbolt-del/SEI/tarball/{sha}"\n'
               )
               try:
                   downloaded = subprocess.run(
