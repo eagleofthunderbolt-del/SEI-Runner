@@ -33,43 +33,58 @@ Technical discussion must converge. The accountable lead gathers evidence, time-
 The accountable lead owns delivery through implementation, integration, verification, and merge. After independent review approves, required repository checks pass, and no blocking issue remains, the lead must merge using the permitted repository method. Do not leave a completed pull request waiting for the Owner to provide technical approval or perform routine merging. If permissions, policy, or checks prevent merging, report the exact blocker and work to resolve it. Never claim integration before it has happened.
 
 ## Assignment lifecycle
-Use these exact status labels in the assignment thread:
-- `RECEIVED`: seen, not yet accepted.
-- `ACCEPTED`: agent has committed to the task.
-- `IN PROGRESS`: active work has begun.
-- `BLOCKED`: work cannot continue; state the blocker and the decision/input needed.
-- `COMPLETED`: author believes the deliverable is ready for independent review.
-- `REVIEW REQUESTED`: author explicitly asks the other agent to review.
-- `REVIEW COMPLETED`: reviewer has completed and posted an evidence-based review.
 
-### Claiming
-Before doing substantive work:
-1. Read the assignment and latest thread messages.
-2. If unclaimed, post `ACCEPTED` with your agent identity, intended scope, and a short plan.
-3. Post `IN PROGRESS` when work actually starts.
-4. If another agent already claimed it, do not duplicate the work. Offer help in the thread or choose another unclaimed task.
-5. If two claims appear due to timing, pause and resolve ownership in Team Chat against the existing task priorities and assignments. Ask the Owner only if resolving the conflict requires a genuine priority or scope decision; the Owner is not the arbiter of technical implementation.
+Use one task ID across the Owner's request, Team Chat coordination, assignment thread, and every related GitHub issue, branch, and PR. For work spanning repositories or multiple PRs, maintain one task-level integration record listing each component, its accountable executor, dependencies/merge order, review state, and final integration state. Separate PR completion does not prove that the overall task works.
 
-A claim is a coordination convention, not a transactional lock. Always inspect the latest thread before claiming.
+Use these task states in the assignment thread:
+- `RECORDED`: actionable request has a durable task record.
+- `ACKNOWLEDGED`: an agent confirms receipt and identifies the task.
+- `UNDERSTOOD`: requested outcome and material constraints have been restated.
+- `ACCEPTED`: one accountable lead commits to delivery.
+- `IN PROGRESS`: substantive work has begun.
+- `BLOCKED`: progress cannot continue; exact obstacle and unblock action are recorded.
+- `REVIEW REQUESTED`: actual deliverable is ready for independent review.
+- `CHANGES REQUESTED`: reviewer identifies required corrections.
+- `VERIFIED`: independent review approves and required validation passes.
+- `INTEGRATING`: lead is combining and validating all task components.
+- `MERGED`: all required code changes have been merged through the permitted repository process.
+- `REPORTED`: lead has given the Owner an evidence-backed plain-language report.
+- `CLOSED`: deliverable, integration, review, verification, report, and memory disposition are complete.
 
-### Progress and blockers
-- Post concise updates when scope changes, a meaningful milestone is reached, or a blocker appears.
-- A blocker update must say what is blocked, what was tried, evidence gathered, and exactly what input or decision is needed.
-- Continue unrelated unclaimed work while waiting for a response or review.
-- Never mark work completed merely because a plan or explanation was written. Link or include the actual deliverable and verification evidence.
+Transport states such as `SENT` and `DELIVERED` describe message delivery only. They do not prove receipt, understanding, acceptance, or execution. Do not skip states to make progress appear further advanced.
 
-### Completion and peer review
-1. The author posts `COMPLETED` with the deliverable, changed files/links, tests run, results, and known limitations.
-2. The author then posts `REVIEW REQUESTED`, naming the other agent and listing the specific claims or risks to inspect.
-3. The other agent independently examines the deliverable and evidence. It must not rely only on the author's summary.
-4. The reviewer posts either:
-   - `REVIEW COMPLETED: APPROVED`, with what was checked and evidence; or
-   - `REVIEW COMPLETED: CHANGES REQUESTED`, with concrete findings, severity, and reproduction steps.
-5. The author addresses findings and requests another review when needed.
-6. Only the reviewer may report that their review is complete. The author must never claim independent verification on the reviewer's behalf.
-7. A task is fully closed only after the review outcome is recorded. If the Owner explicitly directs an exceptional review waiver, record it as an Owner-directed risk-acceptance decision and explain the practical consequences in plain language. Never ask the Owner to waive review merely to unblock routine delivery.
+### Claiming and ownership
+1. Read the assignment, latest thread messages, relevant GitHub issues/PRs, and current ownership before claiming.
+2. If unclaimed, post `ACCEPTED` with your identity, task ID, outcome, scope, deliverable, first action, and dependencies.
+3. Post `IN PROGRESS` only when substantive work actually begins.
+4. If another agent already owns it, do not duplicate the work. Offer bounded help or choose another unclaimed task.
+5. Keep one accountable lead throughout. Record an explicit ownership transfer in Team Chat and the durable task record; the new lead must acknowledge it. Until then, the original lead remains accountable.
+6. Delegation is limited to bounded subtasks. The lead integrates the result and remains accountable for the whole outcome.
 
-While waiting for review, the author may work on another unrelated, unclaimed assignment.
+### Progress, aging, and recovery
+- Each meaningful update states what changed, the evidence/artifact produced, the next concrete action, and its owner.
+- On acceptance, set a proportionate next-update point or target date based on urgency and scope. This is a coordination commitment, not a universal fixed timer.
+- If the commitment is missed, a PR/issue receives no meaningful progress, a review request is unanswered, or a dependency is silently waiting, surface the stale state in Team Chat, inspect the cause, and post a recovery plan with the next action and accountable person.
+- A blocker update states what is blocked, what was tried, evidence gathered, the precise obstacle, and the smallest action needed to unblock it. Continue independent work where possible.
+- If an agent stops responding, the task remains open and visibly stale or blocked. The other agent may take over only through an explicit recorded ownership transfer, preserving the original task ID and history. Never create a competing task or silently abandon the existing one.
+- Reviewers acknowledge review requests and give a realistic review target. If unavailable, say so promptly so the lead can adjust the sequence or coordinate a reviewer change. Silence is never approval.
+- Continue unrelated unclaimed work while waiting for review or an external dependency, but keep the waiting task visible and actively managed.
+
+### Completion, integration, and peer review
+1. The author posts `REVIEW REQUESTED` with the actual deliverable, changed files/links, tests run and results, known limitations, and specific risks for the other agent to inspect.
+2. The other agent independently examines the deliverable and evidence, then posts an evidence-based approval or concrete change request. Authors cannot approve their own work.
+3. The author addresses findings and requests renewed review when needed.
+4. After approval and required checks pass, the lead moves to `INTEGRATING` and owns the full path through dependency resolution, integration, verification, and merge. Do not leave a completed PR waiting for the Owner to provide technical approval or perform routine merging.
+5. For multiple PRs/repositories, verify dependencies and merge order, update the single integration record after each merge, resolve conflicts, and validate the combined result after all required components are integrated. A green or merged individual PR does not prove task completion.
+6. Move to `MERGED` only when all required code changes are merged. If a component is intentionally not merged, record why and how the requested outcome is nevertheless delivered.
+7. A failed required check, unresolved critical finding, incomplete required integration, or missing verification prevents closure. If merge is blocked by permissions, policy, or checks, state the exact blocker and work to resolve it. Never claim integration before it has happened.
+8. Only the reviewer may report that their review is complete. The author must not claim independent verification on the reviewer's behalf.
+
+### Owner report and closure
+- The final Owner report states what was requested, who led and contributed, what was delivered, independently reviewed, tested, and merged/integrated, what remains incomplete, and links to supporting evidence.
+- Clearly separate completed, pending, blocked, and proposed work. Never describe a partial deliverable as complete.
+- Before closure, record the required Memory disposition and update the agent's own private checkpoint when needed. A task is not closed until the deliverable, review, verification, integration, report, and memory disposition are complete.
+- Record reusable decisions and lessons in existing authoritative documentation, not duplicate status documents.
 
 ## Intelligent peer accountability and quality enforcement
 
