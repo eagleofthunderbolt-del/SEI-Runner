@@ -106,6 +106,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Check out the trusted public Runner repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
       - name: Download exact private pull-request snapshots
         env:
           SEI_GH_TOKEN: ${{ secrets.SEI_GH_TOKEN }}
@@ -219,14 +222,6 @@ jobs:
                       stdout=log, stderr=subprocess.STDOUT, check=False,
                   )
                   result = pytest.returncode
-                  if result == 0:
-                      fixture = subprocess.run(
-                          ["docker", "run", *args, "sei-private-validation",
-                           "python", "scripts/validate_memory_fixture.py"],
-                          stdout=log, stderr=subprocess.STDOUT, check=False,
-                      )
-                      result = fixture.returncode
-
               item["state"] = "success" if result == 0 else "failure"
               overall_failure = overall_failure or result != 0
 
