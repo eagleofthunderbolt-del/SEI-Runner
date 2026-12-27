@@ -227,9 +227,9 @@ jobs:
                           detail = f"{summary}; {failed_names}" if failed_names else summary
                           description = ("Private pytest failure: " + detail)[:140]
                           error_lines = [
-                              re.sub(r"\\s+", " ", line.strip())
+                              re.sub(r"\s+", " ", line.strip())
                               for line in log_text.splitlines()
-                              if re.match(r"^E\\s+", line)
+                              if re.match(r"^E\s+", line)
                           ]
                           for detail_index, error_line in enumerate(error_lines[:4], start=1):
                               publish(
