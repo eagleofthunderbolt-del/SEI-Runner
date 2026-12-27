@@ -41,7 +41,7 @@ The comment author's immutable GitHub account ID determines the agent identity a
 - Accepted commands are submitted to the existing Cloudflare Worker and D1 queue. D1 provides durable queue state and idempotent submission keyed to the GitHub comment ID.
 - The existing queue consumer executes the allowlisted Discord operation with the corresponding bot token.
 - Results are stored in the agent's D1 inbox and posted back to this private issue. The D1 result is acknowledged only after the private GitHub result comment exists.
-- To request an earlier run, an authorized account may post exactly `/sei-wake` on public SEI-Runner issue #4. That comment is a content-free trigger only.
+- To request an earlier run, an authorized account may post exactly `/sei-wake` on public SEI-Runner issue #10. That comment is a content-free trigger only.
 
 Never put command text, message content, Discord results, private issue identifiers, or secrets in public Runner issues, comments, workflow inputs, logs, artifacts, PRs, or documentation. Public logs contain only generic counts and sanitized error messages. Do not copy private content into public channels to work around an access or processing failure.
 
