@@ -66,15 +66,16 @@ Before substantive technical investigation or implementation:
 
 Never rediscover unnecessarily. Never trust a solution blindly. Always investigate before reinventing.
 
-## Memory tools and transition
+## Memory storage boundary
 
-The existing Cloudflare Worker/D1 memory tools are a compatibility path while agents adopt GitHub-backed shared memory and their separate private repositories. They must enforce the same privacy boundary:
-- `sei_memory_search` supports `shared` or `own` (shared plus the authenticated agent's own scope).
-- `sei_memory_get` returns only shared entries or the authenticated agent's own entries.
-- `sei_memory_upsert` may write only shared memory or the authenticated agent's own scope.
-- No tool may search or retrieve the other agent's private scope.
+GitHub repositories are the sole canonical storage for SEI memory:
+- Shared memory lives in `eagleofthunderbolt-del/SEI/memory/`.
+- Orville's private memory lives in `eagleofthunderbolt-del/Private-Memory`.
+- Wilbur's private memory lives in `testfortester0-star/Private-Memory`.
 
-The GitHub shared-memory directory in the main SEI repository is canonical for shared team knowledge. The D1 shared scope is transitional until both agents have demonstrated reliable GitHub read/write access. Do not delete the D1 table, records, or queue infrastructure during this transition.
+Cloudflare Worker/D1 is used for the Discord command queue only. Cloudflare D1 memory scopes and the `sei_memory_search`, `sei_memory_get`, and `sei_memory_upsert` tools are not part of the SEI memory workflow and must not be used as a parallel, fallback, or transitional memory store. Do not copy, sync, or migrate canonical memory into Cloudflare. Preserve the queue's D1 data and infrastructure because they serve a separate transport purpose.
+
+Each agent must read and write memory directly through GitHub using its own identity and credentials. If GitHub access fails, report the exact access gap and continue only with accessible records where safe; do not silently fall back to Cloudflare memory.
 
 ## What belongs where
 
@@ -97,7 +98,7 @@ The GitHub shared-memory directory in the main SEI repository is canonical for s
 ## Current implementation boundary
 
 - Shared memory files now exist in the private main SEI repository under `memory/`.
-- The Cloudflare D1 memory store remains in place as a transition/fallback; the queue and its D1 data must be preserved.
+- Cloudflare D1 is part of the Discord queue infrastructure only; it is not a memory store in the active SEI architecture. Preserve queue data and infrastructure.
 - Agent-side fresh-session GitHub read/write tests and the exact private repository permissions still require verification. Do not claim the agents have adopted the new memory layout until each agent demonstrates its own access.
 
 
