@@ -2,12 +2,14 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sei-mcp-auth",
   "main": "integrations/secure-mcp/auth-worker.ts",
+  "account_id": "c5f08b68ba3053bcd7d6b77c0ab47368",
   "compatibility_date": "2026-12-27",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
   "vars": {
     "AUTH_ISSUER": "https://sei-mcp-auth.sei-command-queue.workers.dev",
-    "MCP_RESOURCE_URL": "https://sei-mcp.sei-command-queue.workers.dev/mcp"
+    "MCP_RESOURCE_URL": "https://sei-mcp.sei-command-queue.workers.dev/mcp",
+    "GITHUB_CLIENT_ID": "Ov23lizoVSs5iaJCOwkH"
   },
   "kv_namespaces": [
     { "binding": "OAUTH_KV", "id": "a723d611ea2a4661adb3e2156fc7fb83" }
