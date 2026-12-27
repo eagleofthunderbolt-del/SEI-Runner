@@ -95,16 +95,22 @@ async function showConsent(request: Request, env: Env): Promise<Response> {
   let authRequest: AuthRequest;
   try {
     authRequest = await oauth.parseAuthRequest(request);
-    const details = await oauth.describeConsent(authRequest);
-    const consent = await oauth.beginConsent(authRequest);
-    return html(consentPage(details, consent.handle), 200, consent.headers);
   } catch (error) {
     if (error instanceof AuthorizationError) {
       if (error.redirectTo) return Response.redirect(error.redirectTo, 302);
       return html("<h1>Authorization request rejected</h1><p>" + escapeHtml(error.description) + "</p>", 400);
     }
-    throw error;
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn("SEI_OAUTH_REQUEST_REJECTED", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: reason
+    });
+    return html("<h1>Authorization request rejected</h1><p>The OAuth client or authorization parameters could not be validated. Reconnect from the MCP host and retry.</p>", 400);
   }
+
+  const details = await oauth.describeConsent(authRequest);
+  const consent = await oauth.beginConsent(authRequest);
+  return html(consentPage(details, consent.handle), 200, consent.headers);
 }
 
 async function githubCallback(request: Request, env: Env): Promise<Response> {
