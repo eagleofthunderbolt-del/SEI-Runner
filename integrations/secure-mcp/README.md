@@ -24,7 +24,7 @@ The resource Worker uses the existing `sei-command-queue` D1 database. It access
 
 Add these two GitHub Actions repository secrets in `eagleofthunderbolt-del/SEI-Runner`:
 
-- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token scoped to this account with **Workers Scripts: Edit**, **Workers KV Storage: Read**, **Workers KV Storage: Edit**, and **D1: Read** permissions. It is used only by the deployment job.
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare account API token scoped to the two existing Workers `sei-mcp-auth` and `sei-mcp` with the **Workers: Editor** role. No D1 or KV data permissions are needed merely to deploy their bindings. It is used only by the deployment job.
 - `GITHUB_CLIENT_SECRET`: the secret from the GitHub OAuth App named `SEI Secure MCP`.
 
 The public GitHub OAuth Client ID is already in the Worker configuration. The GitHub Client Secret is never committed or placed in chat; the deployment workflow transfers it directly from the protected GitHub Actions secret into the authorization Worker as a Cloudflare Worker secret.
