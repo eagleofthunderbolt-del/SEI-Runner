@@ -49,17 +49,51 @@ function consentPage(details: { clientName: string; clientDomain?: string | null
     "<p><button name=\"decision\" value=\"approve\">Continue with GitHub</button> <button name=\"decision\" value=\"deny\">Deny</button></p></form>";
 }
 
+function consentCookieNames(request: Request): string[] {
+  return (request.headers.get("Cookie") || "")
+    .split(";")
+    .map((part) => part.trim().split("=")[0])
+    .filter((name) => name.startsWith("__Host-oauth-consent-"));
+}
+
 async function startGithubLogin(request: Request, env: Env): Promise<Response> {
   const oauth = authorizationServer.getOAuthApi(env);
   const form = await request.formData();
   const handle = String(form.get("handle") || "");
   if (form.get("decision") !== "approve") {
-    const denied = await oauth.denyConsent(request, handle);
-    return new Response(null, { status: 302, headers: denied.headers });
+    try {
+      const denied = await oauth.denyConsent(request, handle);
+      return new Response(null, { status: 302, headers: denied.headers });
+    } catch (error) {
+      if (error instanceof AuthorizationError) {
+        console.warn("SEI_OAUTH_CONSENT_REJECTED", {
+          name: error.name,
+          message: error.message,
+          hasHandle: Boolean(handle),
+          consentCookieNames: consentCookieNames(request)
+        });
+        return html("<h1>Consent session expired</h1><p>The browser did not return the authorization session cookie. Restart authorization from your MCP client in the same browser session, with cookies enabled.</p>", 400);
+      }
+      throw error;
+    }
   }
-  const approved = await oauth.approveConsent(request, handle, {
-    scope: form.getAll("scope").map(String).filter((scope) => SCOPES.includes(scope))
-  });
+  let approved;
+  try {
+    approved = await oauth.approveConsent(request, handle, {
+      scope: form.getAll("scope").map(String).filter((scope) => SCOPES.includes(scope))
+    });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      console.warn("SEI_OAUTH_CONSENT_REJECTED", {
+        name: error.name,
+        message: error.message,
+        hasHandle: Boolean(handle),
+        consentCookieNames: consentCookieNames(request)
+      });
+      return html("<h1>Consent session expired</h1><p>The browser did not return the authorization session cookie. Restart authorization from your MCP client in the same browser session, with cookies enabled. Do not reuse an old consent page.</p>", 400);
+    }
+    throw error;
+  }
   const verifier = crypto.randomUUID() + crypto.randomUUID();
   const upstream = await oauth.beginUpstream(approved.request, {
     data: { verifier },
@@ -110,6 +144,10 @@ async function showConsent(request: Request, env: Env): Promise<Response> {
 
   const details = await oauth.describeConsent(authRequest);
   const consent = await oauth.beginConsent(authRequest);
+  console.info("SEI_OAUTH_CONSENT_STARTED", {
+    hasHandle: Boolean(consent.handle),
+    setCookiePresent: consent.headers.has("Set-Cookie")
+  });
   return html(consentPage(details, consent.handle), 200, consent.headers);
 }
 
