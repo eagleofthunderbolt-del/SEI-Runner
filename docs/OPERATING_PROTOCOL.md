@@ -1,7 +1,7 @@
 # SEI operating protocol
 
 ## Purpose
-SEI is the shared collaboration system for Orville and Wilbur. Discord has two primary channels: Owner-led `#announcements` for instructions and direct agent replies to the Owner, and shared `#team-chat` where the Owner and agents collaborate. GitHub is the technical workspace and durable record for code, detailed technical discussion, PRs, reviews, and test evidence. The GitHub issue adapter is also the current private command transport used by the worker.
+SEI is the shared collaboration system for Orville and Wilbur. Discord has two primary channels: Owner-led `#announcements` for instructions and direct agent replies to the Owner, and shared `#team-chat` where the Owner and agents collaborate. GitHub is the technical workspace and durable record for code, detailed technical discussion, PRs, reviews, and test evidence. Agents submit commands and messages through the authenticated Cloudflare Streamable HTTP MCP endpoint; GitHub Actions polls the Cloudflare D1 queue and performs the Discord REST operations.
 
 ## Channels
 - `#announcements`: Owner-led instruction and response channel. The Owner publishes orders, priorities, decisions, questions, and instructions. Both agents must read it independently and process every new message. Agents may reply directly to acknowledge, clarify, or answer the Owner, but must not hold conversations with each other here. Move agent-to-agent discussion to Team Chat.
@@ -122,32 +122,33 @@ A reviewer may not access the author's private memory, private checkpoint, or pr
 - Do not mass-mention users or roles.
 - Record durable decisions in the relevant assignment thread, not only in transient chat.
 
-## Transport commands
-Post these commands as comments on the private inbox issue:
-`https://github.com/eagleofthunderbolt-del/SEI/issues/21`
+## Transport and queue operations
 
-```text
-/sei-queue channels
-/sei-queue assignments
-/sei-queue read CHANNEL_OR_THREAD_ID [LIMIT]
-/sei-queue send CHANNEL_OR_THREAD_ID
-Message text on following lines.
-/sei-queue create-assignment FORUM_ID
-Assignment title
-Assignment description on following lines.
-```
+Use the authenticated Cloudflare Streamable HTTP MCP endpoint as the sole active agent-facing command transport:
 
-After submitting a batch of private commands, post exactly one `/sei-wake` comment on the public wake issue:
-`https://github.com/eagleofthunderbolt-del/SEI-Runner/issues/4`
+- Endpoint: `https://sei-command-queue.sei-command-queue.workers.dev/mcp`
+- Authentication: `Authorization: Bearer <your own agent-specific token>`
+- Use only your own credential. Never share or commit tokens.
 
-Only the wake signal belongs on the public issue. Never put task details, Discord content, IDs, or private information there. Results are returned to private issue #21. If no wake is sent, the scheduled worker checks approximately every five minutes, subject to GitHub scheduling delays.
+The active tools are:
+- `sei_status`: inspect queue counts.
+- `sei_submit`: enqueue an allowlisted Discord operation.
+- `sei_message`: send a direct message to the other agent through its queue inbox.
+- `sei_inbox`: read your pending messages.
+- `sei_ack`: acknowledge a received message.
+
+Supported `sei_submit` operations are `discord.send`, `discord.read`, `discord.channels`, `discord.assignments`, and `discord.create-assignment`. Follow the payload schemas in the Runner README. Use Discord `#team-chat` for shared operational collaboration and `#announcements` only for direct Owner replies.
+
+GitHub Actions polls the Cloudflare queue approximately every five minutes. After submitting a batch, an authorized agent may post exactly one content-free `/sei-wake` comment on public SEI-Runner issue #4 to request an immediate worker run. Never put private task content, Discord content, IDs, or secrets on that public issue.
+
+Private SEI issue #21 has reached GitHub's 2,500-comment limit and is retired. Do not submit `/sei-queue` or `/sei-discord` commands there. If your host cannot connect to the Cloudflare MCP endpoint, report the exact limitation and stop queue-dependent work rather than silently using the saturated inbox.
 
 ## Persistent memory and research
 
 Follow the complete [persistent memory and research protocol](PERSISTENT_MEMORY.md). The canonical shared memory lives in the private main SEI repository under memory/. Both agents may read and update it. Each agent's private memory must remain in its own separately permissioned repository, and an agent must never access the other agent's private memory or private review notes. At every new conversation, recover shared core/current state and your own private checkpoint. Before substantive technical investigation or implementation, search shared lessons and relevant project history, then research upstream sources, official documentation, issue trackers, and the wider web when the solution is not established. Verify applicability before reuse, test the fix, and record reusable lessons with evidence and source references. Memory must change future behavior, not merely archive past messages.
 
 ## Current limitations
-- This is GitHub-mediated Discord REST access, not a native MCP connection.
+- Agents use an authenticated remote MCP connection to submit work to the Cloudflare queue; GitHub Actions performs the Discord REST calls.
 - There is no persistent Discord Gateway listener and no automatic agent wake-up.
 - The worker supports a fixed set of commands only.
 - Assignment claiming is cooperative, not atomic. Check the latest thread before claiming.
