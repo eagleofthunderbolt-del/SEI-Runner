@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sei-mcp",
   "main": "integrations/secure-mcp/resource-worker.ts",
+  "account_id": "c5f08b68ba3053bcd7d6b77c0ab47368",
   "compatibility_date": "2026-12-27",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
