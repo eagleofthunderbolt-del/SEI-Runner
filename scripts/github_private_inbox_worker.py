@@ -14,7 +14,7 @@ MAX_RESULT_CHARS = 58000
 class SafeError(Exception):
     pass
 
-def request_json(url: str, token: str, method: str = "GET", payload: dict[str, Any] | None = None, github: bool = False) -> Any:
+def request_json(url: str, token: str, service: str, method: str = "GET", payload: dict[str, Any] | None = None, github: bool = False) -> Any:
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     headers = {"User-Agent": "SEI-Runner/1.0", "Accept": "application/json", "Authorization": f"Bearer {token}"}
     if github:
@@ -28,24 +28,24 @@ def request_json(url: str, token: str, method: str = "GET", payload: dict[str, A
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
         if exc.code in (401, 403):
-            raise SafeError("An authenticated service denied access; check the configured permissions.") from None
+            raise SafeError(f"{service} denied access (HTTP {exc.code}); verify that the configured credential is active and authorized for this resource.") from None
         if exc.code == 404:
-            raise SafeError("A required private inbox or queue resource was not found.") from None
+            raise SafeError(f"{service} resource was not found (HTTP 404); verify the configured repository, issue, or queue endpoint.") from None
         if exc.code == 429:
             raise SafeError("A service rate-limited the request; it will be retried on the next poll.") from None
-        raise SafeError(f"A required service returned HTTP {exc.code}.") from None
+        raise SafeError(f"{service} returned HTTP {exc.code}.") from None
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
         raise SafeError("A required service could not be reached or returned invalid data.") from None
 
 def github_api(path: str, method: str = "GET", payload: dict[str, Any] | None = None) -> Any:
     if not GITHUB_TOKEN:
         raise SafeError("The private GitHub inbox credential is not configured.")
-    return request_json(GITHUB_API + path, GITHUB_TOKEN, method, payload, True)
+    return request_json(GITHUB_API + path, GITHUB_TOKEN, "GitHub private inbox", method, payload, True)
 
 def queue_api(path: str, payload: dict[str, Any]) -> Any:
     if not QUEUE_TOKEN:
         raise SafeError("The Cloudflare queue credential is not configured.")
-    return request_json(QUEUE_URL + path, QUEUE_TOKEN, "POST", payload)
+    return request_json(QUEUE_URL + path, QUEUE_TOKEN, "Cloudflare queue", "POST", payload)
 
 def list_comments() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
@@ -176,7 +176,9 @@ def main() -> int:
     mode = sys.argv[1] if len(sys.argv) > 1 else "all"
     try:
         comments = list_comments()
-        if mode == "ingest":
+        if mode == "check-github":
+            print(f"GitHub private inbox authentication passed; read access confirmed for {INBOX_REPO} issue #{INBOX_ISSUE} ({len(comments)} comment(s)).")
+        elif mode == "ingest":
             count = ingest(comments)
             print(f"Private inbox scan completed; {count} command(s) submitted or deduplicated.")
         elif mode == "deliver":
