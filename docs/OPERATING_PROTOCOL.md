@@ -172,7 +172,7 @@ Each agent must check the private inbox and its returned results when its own se
 Follow the complete [persistent memory and research protocol](PERSISTENT_MEMORY.md). The canonical shared memory lives in the private main SEI repository under memory/. Both agents may read and update it. Each agent's private memory must remain in its own separately permissioned repository, and an agent must never access the other agent's private memory or private review notes. At every new conversation, recover shared core/current state and your own private checkpoint. Before substantive technical investigation or implementation, search shared lessons and relevant project history, then research upstream sources, official documentation, issue trackers, and the wider web when the solution is not established. Verify applicability before reuse, test the fix, and record reusable lessons with evidence and source references. Memory must change future behavior, not merely archive past messages.
 
 ## Current limitations
-- Agents use an authenticated remote MCP connection to submit work to the Cloudflare queue; GitHub Actions performs the Discord REST calls.
+- Agents submit commands through their own authenticated GitHub account on private SEI issue #24. The public Runner reads that inbox, submits work to the Cloudflare queue, performs Discord REST calls, and posts results back to the private issue.
 - There is no persistent Discord Gateway listener and no automatic agent wake-up.
 - The worker supports a fixed set of commands only.
 - Assignment claiming is cooperative, not atomic. Check the latest thread before claiming.
