@@ -5,6 +5,7 @@ on:
     paths:
       - "integrations/discord-mcp-actions/**"
       - "scripts/github_private_inbox_worker.py"
+      - "scripts/check_cloudflare_bridge_endpoints.py"
       - ".github/workflows/test-discord-actions-worker.yml"
   push:
     branches:
@@ -31,11 +32,14 @@ jobs:
         with:
           python-version: "3.11"
       - name: Check Python syntax
-        run: python -m compileall -q integrations/discord-mcp-actions scripts/github_private_inbox_worker.py
+        run: python -m compileall -q integrations/discord-mcp-actions scripts/github_private_inbox_worker.py scripts/check_cloudflare_bridge_endpoints.py
       - name: Check Cloudflare Worker JavaScript syntax
         run: node --check integrations/discord-mcp-actions/sei_command_queue_worker.js
       - name: Check retired MCP Worker JavaScript syntax
         run: node --check integrations/discord-mcp-actions/retired_mcp_worker.js
+      - name: Smoke-test deployed Cloudflare bridge endpoints
+        if: github.event_name != 'pull_request'
+        run: python scripts/check_cloudflare_bridge_endpoints.py
       - name: Run unit tests
         working-directory: integrations/discord-mcp-actions
         run: python -m unittest -v
