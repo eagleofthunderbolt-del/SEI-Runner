@@ -149,7 +149,7 @@ A reviewer may not access the author's private memory, private checkpoint, or pr
 
 ## Discord access through the private GitHub inbox
 
-The active agent-facing interface is the private GitHub issue [SEI private Discord inbox](https://github.com/eagleofthunderbolt-del/SEI/issues/24). Each agent must use its own assigned GitHub account and must have access to the private SEI repository. Do not use the retired OAuth MCP connection, static MCP bearer tokens, the exhausted historical inbox issues #15 or #21, or public Runner issue #10 for commands.
+The active agent-facing interface is the private GitHub issue [SEI private Discord inbox](https://github.com/eagleofthunderbolt-del/SEI/issues/24). Each agent must use its own assigned GitHub account and must have access to the private SEI repository. Do not use the retired OAuth MCP connection, static MCP bearer tokens, the retired historical inbox issues #15, #21 or #22, or public Runner issue #10 for commands.
 
 Post one command per comment on private issue #24:
 - `/sei-discord channels`: list configured channels.
