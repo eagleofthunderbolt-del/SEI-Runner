@@ -78,6 +78,29 @@ class QueueBridgeTests(unittest.TestCase):
             "SEI_WILBUR_GITHUB_ID": "368555799",
         }
 
+    def test_github_write_check_removes_its_temporary_marker(self):
+        with patch.object(worker, "list_comments") as list_comments, patch.object(
+            worker, "github_api", side_effect=[{"id": 987654}, {}]
+        ) as github_api:
+            worker.check_github_write()
+        list_comments.assert_called_once_with()
+        self.assertEqual(github_api.call_args_list[0].args, (
+            "/repos/eagleofthunderbolt-del/SEI/issues/24/comments",
+            "POST",
+            {"body": "<!-- sei-bridge-permission-check -->"},
+        ))
+        self.assertEqual(github_api.call_args_list[1].args, (
+            "/repos/eagleofthunderbolt-del/SEI/issues/comments/987654",
+            "DELETE",
+        ))
+
+    def test_github_write_check_reports_cleanup_failure(self):
+        with patch.object(worker, "list_comments"), patch.object(
+            worker, "github_api", side_effect=[{"id": 987654}, worker.SafeError("denied")]
+        ):
+            with self.assertRaises(worker.SafeError):
+                worker.check_github_write()
+
     def test_ingest_submits_only_authenticated_agent_commands(self):
         comments = [
             {
