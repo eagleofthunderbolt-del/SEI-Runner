@@ -23,4 +23,4 @@ jobs:
           SEI_GH_TOKEN: ${{ secrets.SEI_GH_TOKEN }}
           SEI_INBOX_REPO: eagleofthunderbolt-del/SEI
           SEI_INBOX_ISSUE: "24"
-        run: python3 scripts/github_private_inbox_worker.py check-github
+        run: python3 scripts/github_private_inbox_worker.py check-github-write
