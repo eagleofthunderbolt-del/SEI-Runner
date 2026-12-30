@@ -67,6 +67,26 @@ def post_private_comment(body: str) -> None:
         body = body[:MAX_RESULT_CHARS - 200] + "\n\n[Result truncated safely.]"
     github_api(f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments", "POST", {"body": body})
 
+def check_github_write() -> None:
+    # Read first, then create and immediately delete a hidden marker to verify
+    # the Runner PAT can publish private results without leaving test content.
+    list_comments()
+    marker = "<!-- sei-bridge-permission-check -->"
+    response = github_api(
+        f"/repos/{INBOX_REPO}/issues/{INBOX_ISSUE}/comments",
+        "POST",
+        {"body": marker},
+    )
+    comment_id = str(response.get("id", ""))
+    if not comment_id.isdigit():
+        raise SafeError("GitHub accepted the write check but did not return a removable comment ID.")
+    try:
+        github_api(f"/repos/{INBOX_REPO}/issues/comments/{comment_id}", "DELETE")
+    except SafeError:
+        raise SafeError("GitHub issue write succeeded, but temporary permission-check comment cleanup failed.") from None
+    print("GitHub private inbox read/write permission passed; temporary marker removed.")
+
+
 def resolve_agent(account_id: str) -> str | None:
     actor = str(account_id).strip()
     orville = os.environ.get("SEI_ORVILLE_GITHUB_ID", "").strip()
@@ -178,6 +198,8 @@ def main() -> int:
         comments = list_comments()
         if mode == "check-github":
             print(f"GitHub private inbox authentication passed; read access confirmed for {INBOX_REPO} issue #{INBOX_ISSUE} ({len(comments)} comment(s)).")
+        elif mode == "check-github-write":
+            check_github_write()
         elif mode == "ingest":
             count = ingest(comments)
             print(f"Private inbox scan completed; {count} command(s) submitted or deduplicated.")
