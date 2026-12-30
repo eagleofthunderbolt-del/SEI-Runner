@@ -14,6 +14,7 @@ on:
       - feat/github-actions-discord-worker
     paths:
       - "integrations/discord-mcp-actions/**"
+      - "scripts/github_private_inbox_worker.py"
       - "scripts/check_cloudflare_bridge_endpoints.py"
       - "tests/**"
       - ".github/workflows/test-discord-actions-worker.yml"
