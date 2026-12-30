@@ -32,6 +32,8 @@ jobs:
           python-version: "3.11"
       - name: Check Python syntax
         run: python -m compileall -q integrations/discord-mcp-actions scripts/github_private_inbox_worker.py
+      - name: Check Cloudflare Worker JavaScript syntax
+        run: node --check integrations/discord-mcp-actions/sei_command_queue_worker.js
       - name: Run unit tests
         working-directory: integrations/discord-mcp-actions
         run: python -m unittest -v
