@@ -40,15 +40,17 @@ A verified entry must include source or verification references.
 
 ## Session startup: recover before acting
 
-At the beginning of every new conversation:
+At the beginning of each genuinely new host conversation/session, initialize once:
 1. Read the shared memory index, core, and current state in the main SEI repository.
 2. Read your own private memory's index and latest applicable checkpoint.
-3. Search shared lessons and procedures relevant to current work.
+3. Search shared lessons and procedures relevant to the current assignment.
 4. Check the latest Owner instructions independently in `#announcements`, then review `#team-chat` and relevant GitHub tasks.
 5. Do not read the other agent's private memory or private review notes, even if a link is visible or a tool technically permits it.
 6. If your own private memory or shared memory cannot be retrieved, report the gap. Do not claim successful recovery.
 
-Do not load every memory entry into the context window. Read the compact startup records, then retrieve only task-relevant knowledge.
+Retain the recovered context throughout that conversation. Do not repeat the full startup retrieval for every message or SEIANCE activation. Refresh only sources that are missing, stale, changed, contradicted or needed for the next action. After a long pause, before a new task or consequential action, and when Owner instructions or task state may have changed, recheck the affected sources rather than reloading everything. Do not load every memory entry into the context window; retrieve task-relevant knowledge on demand.
+
+Ordinary messages in an initialized conversation are handled normally under SEI. SEIANCE is an optional explicit activation/resumption command within the current conversation, not a new-session signal, wake-up mechanism or memory reset.
 
 ## Mandatory research-before-rediscovery loop
 
